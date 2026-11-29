@@ -10,5 +10,11 @@
     "strict": true,
     "noEmit": true
   },
-  "files": ["mods/tmux-keys/keys.js", "mods/tmux-keys/actions.js", "mods/tmux-keys/defaults.js"]
+  "files": [
+    "mods/tmux-keys/keys.js",
+    "mods/tmux-keys/actions.js",
+    "mods/tmux-keys/defaults.js",
+    "mods/tmux-keys/mode.js",
+    "mods/tmux-keys/steps.js"
+  ]
 }
