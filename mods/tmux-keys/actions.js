@@ -24,7 +24,7 @@ export const ACTIONS = {
   "new-window": { args: [], about: "open a new tab" },
   "next-window": { args: [], about: "go to the next tab" },
   "previous-window": { args: [], about: "go to the previous tab" },
-  "last-window": { args: [], about: "go back to the last tab" },
+  "last-window": { args: [], about: "go back to the tab you were in at an earlier prefix press" },
   "select-window": { args: ["number"], about: "go to a tab by its number" },
   "rename-window": { args: [], about: "name the tab" },
   "kill-window": { args: [], about: "close the tab, after a y/n question" },
