@@ -11,13 +11,35 @@ import { checking, closeOverlay, focused, nextCommand, notify, panes, props, run
 import { parseAction } from "./actions.js";
 import { eventKey } from "./keys.js";
 import { defaultAction, press, REPEAT_MS } from "./mode.js";
-import { plan } from "./steps.js";
+import { plan, rememberTab } from "./steps.js";
 
 /**
  * @typedef {import("./actions.js").Action} Action
  * @typedef {import("./mode.js").Phase} Phase
  * @typedef {import("gpui-kit").Context | import("gpui-kit").AsyncContext} AnyContext
  */
+
+const TABS_KEY = "tmux-keys.tabs";
+
+/** The tab history kept between prefix presses (each press opens a new copy of this view). */
+function readTabs() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(TABS_KEY) ?? "null");
+    if (saved && typeof saved === "object") return { current: saved.current ?? null, previous: saved.previous ?? null };
+  } catch {
+    // No storage, or something else in it: start a new history.
+  }
+  return { current: null, previous: null };
+}
+
+/** @param {import("./steps.js").TabHistory} tabs */
+function writeTabs(tabs) {
+  try {
+    localStorage.setItem(TABS_KEY, JSON.stringify(tabs));
+  } catch {
+    // Without storage, last-window only knows the tabs of this press.
+  }
+}
 
 export default class TmuxKeys extends View {
   /** @type {import("gpui-kit").FocusHandle} */
@@ -27,10 +49,14 @@ export default class TmuxKeys extends View {
   /** Counts presses, so an old repeat timer knows a newer press came. */
   generation = 0;
   closed = false;
+  /** @type {import("./steps.js").TabHistory} */
+  tabs = { current: null, previous: null };
 
   init(/** @type {unknown} */ _props, /** @type {import("gpui-kit").Context} */ cx) {
     this.handle = cx.focus_handle();
     this.handle.focus();
+    this.tabs = rememberTab(readTabs(), focused()?.tab ?? null);
+    writeTabs(this.tabs);
     if (checking()) return; // `herdr-app check` runs init; the command loop would never end
     cx.spawn(async (cx) => {
       for (;;) {
@@ -83,6 +109,7 @@ export default class TmuxKeys extends View {
         spaces()
           .find((s) => s.id === where?.space)
           ?.tabs.filter((t) => !t.settled).length ?? 0,
+      lastTab: spaces().some((s) => s.tabs.some((t) => t.id === this.tabs.previous)) ? this.tabs.previous : null,
     });
     if ("notice" in result) notify({ title: "tmux keys", body: result.notice, level: "info", timeout: 4000 });
     else for (const [name, args] of result.steps) run(name, args);

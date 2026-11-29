@@ -1,10 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { defaultAction, press, REPEAT_MS } from "../mods/tmux-keys/mode.js";
-import { plan } from "../mods/tmux-keys/steps.js";
+import { plan, rememberTab } from "../mods/tmux-keys/steps.js";
 
 const act = (name, ...args) => ({ name, args });
-const where = { panes: ["p1", "p2", "p3"], focused: "p3", tabs: 10 };
+const where = { panes: ["p1", "p2", "p3"], focused: "p3", tabs: 10, lastTab: "t1" };
 
 test("a key press finds tmux's default action", () => {
   assert.deepEqual(defaultAction("%"), act("split-window", "right"));
@@ -52,10 +52,25 @@ test("a tab number that isn't there does nothing, as in tmux", () => {
 test("next and previous pane wrap around the tab", () => {
   assert.deepEqual(plan(act("select-pane", "next"), where), { steps: [["pane.focus", { pane: "p1" }]] });
   assert.deepEqual(plan(act("select-pane", "previous"), where), { steps: [["pane.focus", { pane: "p2" }]] });
-  assert.deepEqual(plan(act("select-pane", "next"), { panes: ["p1"], focused: "p1", tabs: 1 }), { steps: [] });
+  assert.deepEqual(plan(act("select-pane", "next"), { panes: ["p1"], focused: "p1", tabs: 1, lastTab: null }), {
+    steps: [],
+  });
 });
 
 test("actions not built yet say so", () => {
   assert.match(plan(act("kill-pane"), where).notice, /doesn't do kill-pane yet/);
   assert.match(plan(act("select-pane", "last"), where).notice, /select-pane last/);
+});
+
+test("last window goes to the tab of an earlier prefix press", () => {
+  assert.deepEqual(plan(act("last-window"), where), { steps: [["tab.select", { id: "t1" }]] });
+  assert.deepEqual(plan(act("last-window"), { ...where, lastTab: null }), { steps: [] });
+  let h = { current: null, previous: null };
+  h = rememberTab(h, "t1");
+  assert.deepEqual(h, { current: "t1", previous: null });
+  h = rememberTab(h, "t1");
+  assert.deepEqual(h, { current: "t1", previous: null });
+  h = rememberTab(h, "t2");
+  assert.deepEqual(h, { current: "t2", previous: "t1" });
+  assert.deepEqual(rememberTab(h, null), h);
 });

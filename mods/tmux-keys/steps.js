@@ -6,9 +6,11 @@
  * @typedef {import("./actions.js").Action} Action
  * An app command and its arguments, as `run(name, args)` takes them.
  * @typedef {[name: string, args: Record<string, unknown>]} Step
- * The panes of the focused tab, in Herdr's order, the focused one, and how many tabs its
- * space shows (tab.select counts only tabs that aren't settled).
- * @typedef {{ panes: string[], focused: string | null, tabs: number }} Where
+ * The panes of the focused tab, in Herdr's order, the focused one, how many tabs its space
+ * shows (tab.select counts only tabs that aren't settled), and the last tab (null: none).
+ * @typedef {{ panes: string[], focused: string | null, tabs: number, lastTab: string | null }} Where
+ * The tab that was focused at the last two prefix presses, as tab ids.
+ * @typedef {{ current: string | null, previous: string | null }} TabHistory
  * @typedef {{ steps: Step[] } | { notice: string }} Plan
  */
 
@@ -34,6 +36,8 @@ export function plan(action, where) {
       return { steps: [["pane.zoom", {}]] };
     case "new-window":
       return { steps: [["tab.new", {}]] };
+    case "last-window":
+      return { steps: where.lastTab ? [["tab.select", { id: where.lastTab }]] : [] };
     case "next-window":
       return { steps: [["tab.next", {}]] };
     case "previous-window":
@@ -62,4 +66,17 @@ function cycle({ panes, focused }, by) {
   const at = focused === null ? -1 : panes.indexOf(focused);
   if (at < 0 || panes.length < 2) return null;
   return panes[(at + by + panes.length) % panes.length];
+}
+
+/**
+ * The tab history after a prefix press in `tab`. Herdr doesn't tell mods which tab was focused
+ * before, so tmux keys remembers the tab at each prefix press: the last tab is the one focused
+ * at an earlier press, until another tab is.
+ * @param {TabHistory} history
+ * @param {string | null} tab the tab focused now
+ * @returns {TabHistory}
+ */
+export function rememberTab(history, tab) {
+  if (tab === null || tab === history.current) return history;
+  return { current: tab, previous: history.current };
 }
