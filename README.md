@@ -18,7 +18,7 @@ Work in progress: the mod is being built in small pull requests.
 
    The first line opens prefix mode. The second is for pressing the prefix twice, which in tmux sends it to the program in the pane. For now it shows a "not yet" notice; without it, the second press would just close prefix mode.
 
-3. Press the prefix, then a tmux key: `%` or `"` to split, an arrow to move (press more arrows within half a second without the prefix), `z` to zoom, `c` for a new tab, `n` and `p` for the next and previous tab, `1` to `9` for a tab, `0` for the tenth. Esc cancels.
+3. Press the prefix, then a tmux key: `%` or `"` to split, an arrow to move (press more arrows within half a second without the prefix), `z` to zoom, `c` for a new tab, `n` and `p` for the next and previous tab, `1` to `9` for a tab, `0` for the tenth, `w` or `s` for Herdr's Go to… picker of tabs and spaces. Esc cancels.
 
 To change a key, add it to the `mod:tmux-keys` section with a tmux keys action, such as `"|": "tmux-keys.split-window:right"`. `"tmux-keys.none"` turns a key off.
 
