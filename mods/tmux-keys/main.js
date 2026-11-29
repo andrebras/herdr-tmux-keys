@@ -1,0 +1,121 @@
+// Prefix mode in Herdr. A global keys.json binding opens this mod as an invisible popup when
+// the prefix is pressed (`"ctrl-b": "mod.open:tmux-keys"`). The popup takes the keyboard,
+// shows a quiet "[prefix]" hint in the window's corner, runs the next key's action and closes;
+// Esc closes it, as Herdr closes any popup. Keys in keys.json's `mod:tmux-keys` section reach
+// it as `tmux-keys.<action>` through nextCommand(), ahead of tmux's defaults.
+// The logic lives in mode.js, steps.js and actions.js; this file only talks to Herdr.
+
+import { View } from "gpui-kit";
+import { v_flex, h_flex } from "gpui-base";
+import { checking, closeOverlay, focused, nextCommand, notify, panes, props, run, spaces, theme } from "herdr";
+import { parseAction } from "./actions.js";
+import { eventKey } from "./keys.js";
+import { defaultAction, press, REPEAT_MS } from "./mode.js";
+import { plan } from "./steps.js";
+
+/**
+ * @typedef {import("./actions.js").Action} Action
+ * @typedef {import("./mode.js").Phase} Phase
+ * @typedef {import("gpui-kit").Context | import("gpui-kit").AsyncContext} AnyContext
+ */
+
+export default class TmuxKeys extends View {
+  /** @type {import("gpui-kit").FocusHandle} */
+  handle;
+  /** @type {Phase} */
+  phase = "prefix";
+  /** Counts presses, so an old repeat timer knows a newer press came. */
+  generation = 0;
+  closed = false;
+
+  init(/** @type {unknown} */ _props, /** @type {import("gpui-kit").Context} */ cx) {
+    this.handle = cx.focus_handle();
+    this.handle.focus();
+    if (checking()) return; // `herdr-app check` runs init; the command loop would never end
+    cx.spawn(async (cx) => {
+      for (;;) {
+        const text = await nextCommand();
+        const action = parseAction(text);
+        if ("name" in action) this.press(action, cx);
+        else {
+          notify({ title: "tmux keys", body: `keys.json: ${action.error}.`, level: "error" });
+          this.close();
+        }
+      }
+    });
+  }
+
+  close() {
+    if (this.closed) return;
+    this.closed = true;
+    closeOverlay(props().overlay);
+  }
+
+  /**
+   * One key press in prefix mode, with the action it runs (null: the key isn't bound).
+   * @param {Action | null} action
+   * @param {AnyContext} cx
+   */
+  press(action, cx) {
+    if (this.closed) return;
+    const outcome = press(this.phase, action);
+    // The next pull request gives outcome.pass keys to the program, as tmux does.
+    if (!outcome.repeat) this.close();
+    if (outcome.action) this.act(outcome.action);
+    if (!outcome.repeat) return;
+    this.phase = "repeat";
+    const generation = ++this.generation;
+    cx.timer.after(REPEAT_MS, () => {
+      if (this.generation === generation) this.close();
+    });
+    cx.notify();
+  }
+
+  /** @param {Action} action */
+  act(action) {
+    const where = focused();
+    const result = plan(action, {
+      panes: panes()
+        .filter((p) => p.tab === where?.tab)
+        .map((p) => p.pane),
+      focused: where?.pane ?? null,
+      tabs:
+        spaces()
+          .find((s) => s.id === where?.space)
+          ?.tabs.filter((t) => !t.settled).length ?? 0,
+    });
+    if ("notice" in result) notify({ title: "tmux keys", body: result.notice, level: "info", timeout: 4000 });
+    else for (const [name, args] of result.steps) run(name, args);
+  }
+
+  render() {
+    const t = theme();
+    // A window-sized, see-through popup, so the hint sits in the window's corner. Herdr insets
+    // popups by 8px; -8 undoes it. Closing the popup takes the hint away with prefix mode.
+    const size = window.viewport_size();
+    return v_flex()
+      .id("tmux-keys")
+      .relative()
+      .left(-8)
+      .top(-8)
+      .w(size.width)
+      .h(size.height)
+      .track_focus(this.handle)
+      .on_key_down((e, cx) => {
+        cx.stop_propagation();
+        this.press(defaultAction(eventKey(e)), cx);
+      })
+      .on_mouse_down("left", () => this.close())
+      .child(
+        h_flex()
+          .absolute()
+          .right(14)
+          .bottom(0)
+          .h(28)
+          .items_center()
+          .text_color(/** @type {import("gpui-kit").Color} */ (t.muted))
+          .text_size(11.8)
+          .child(this.phase === "repeat" ? "[repeat]" : "[prefix]"),
+      );
+  }
+}

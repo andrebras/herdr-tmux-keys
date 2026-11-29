@@ -11,7 +11,7 @@ export default [
     languageOptions: {
       ecmaVersion: 2022,
       sourceType: "module",
-      globals: { console: "readonly", localStorage: "readonly" },
+      globals: { console: "readonly", localStorage: "readonly", window: "readonly" },
     },
   },
   {
