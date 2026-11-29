@@ -8,7 +8,10 @@
  * @typedef {[name: string, args: Record<string, unknown>]} Step
  * The panes of the focused tab, in Herdr's order, the focused one, how many tabs its space
  * shows (tab.select counts only tabs that aren't settled), and the last tab (null: none).
- * @typedef {{ panes: string[], focused: string | null, tabs: number, lastTab: string | null }} Where
+ * `cell` is a terminal cell's size in pixels, an estimate from the font size, since Herdr
+ * resizes panes in pixels and tmux in cells.
+ * @typedef {{ panes: string[], focused: string | null, tabs: number, lastTab: string | null,
+ *   cell: { width: number, height: number } }} Where
  * The tab that was focused at the last two prefix presses, as tab ids.
  * @typedef {{ current: string | null, previous: string | null }} TabHistory
  * @typedef {{ steps: Step[] } | { notice: string }} Plan
@@ -32,6 +35,11 @@ export function plan(action, where) {
       }
       if (arg === "last") break;
       return { steps: [["pane.go", { direction: arg }]] };
+    case "resize-pane": {
+      const cells = Number(action.args[1] ?? 1);
+      const size = arg === "left" || arg === "right" ? where.cell.width : where.cell.height;
+      return { steps: [["pane.resize", { direction: arg, px: Math.max(1, Math.round(cells * size)) }]] };
+    }
     case "zoom-pane":
       return { steps: [["pane.zoom", {}]] };
     case "new-window":
@@ -79,4 +87,14 @@ function cycle({ panes, focused }, by) {
 export function rememberTab(history, tab) {
   if (tab === null || tab === history.current) return history;
   return { current: tab, previous: history.current };
+}
+
+/**
+ * A terminal cell's size in pixels for a font size, close to what monospace fonts use: about
+ * 0.6 of the size wide and 1.2 of it tall.
+ * @param {number} fontSize
+ * @returns {{ width: number, height: number }}
+ */
+export function cellSize(fontSize) {
+  return { width: fontSize * 0.6, height: fontSize * 1.2 };
 }

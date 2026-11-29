@@ -7,11 +7,23 @@
 
 import { View } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { checking, closeOverlay, focused, nextCommand, notify, panes, props, run, spaces, theme } from "herdr";
+import {
+  checking,
+  closeOverlay,
+  focused,
+  nextCommand,
+  notify,
+  panes,
+  props,
+  run,
+  settings,
+  spaces,
+  theme,
+} from "herdr";
 import { parseAction } from "./actions.js";
 import { eventKey } from "./keys.js";
 import { defaultAction, press, REPEAT_MS } from "./mode.js";
-import { plan, rememberTab } from "./steps.js";
+import { cellSize, plan, rememberTab } from "./steps.js";
 
 /**
  * @typedef {import("./actions.js").Action} Action
@@ -110,6 +122,7 @@ export default class TmuxKeys extends View {
           .find((s) => s.id === where?.space)
           ?.tabs.filter((t) => !t.settled).length ?? 0,
       lastTab: spaces().some((s) => s.tabs.some((t) => t.id === this.tabs.previous)) ? this.tabs.previous : null,
+      cell: cellSize(Number(settings().font_size) || 14),
     });
     if ("notice" in result) notify({ title: "tmux keys", body: result.notice, level: "info", timeout: 4000 });
     else for (const [name, args] of result.steps) run(name, args);
