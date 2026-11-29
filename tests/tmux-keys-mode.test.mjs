@@ -1,0 +1,59 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { defaultAction, press, REPEAT_MS } from "../mods/tmux-keys/mode.js";
+import { plan } from "../mods/tmux-keys/steps.js";
+
+const act = (name, ...args) => ({ name, args });
+const where = { panes: ["p1", "p2", "p3"], focused: "p3", tabs: 10 };
+
+test("a key press finds tmux's default action", () => {
+  assert.deepEqual(defaultAction("%"), act("split-window", "right"));
+  assert.deepEqual(defaultAction("0"), act("select-window", "10"));
+  assert.equal(defaultAction("a"), null);
+  assert.equal(defaultAction("toString"), null);
+  assert.equal(defaultAction(null), null);
+});
+
+test("after the prefix, a key runs once, and an arrow keeps the mode open", () => {
+  assert.equal(REPEAT_MS, 500);
+  assert.deepEqual(press("prefix", act("split-window", "down")), {
+    action: act("split-window", "down"),
+    repeat: false,
+    pass: false,
+  });
+  assert.deepEqual(press("prefix", act("select-pane", "left")), {
+    action: act("select-pane", "left"),
+    repeat: true,
+    pass: false,
+  });
+  assert.deepEqual(press("prefix", null), { action: null, repeat: false, pass: false });
+});
+
+test("during a repeat, only a repeatable key runs; others go back to the pane", () => {
+  assert.equal(press("repeat", act("resize-pane", "up")).repeat, true);
+  assert.deepEqual(press("repeat", act("split-window", "down")), { action: null, repeat: false, pass: true });
+  assert.deepEqual(press("repeat", null), { action: null, repeat: false, pass: true });
+});
+
+test("actions become Herdr commands", () => {
+  assert.deepEqual(plan(act("split-window", "right"), where), { steps: [["pane.split", { direction: "right" }]] });
+  assert.deepEqual(plan(act("select-pane", "up"), where), { steps: [["pane.go", { direction: "up" }]] });
+  assert.deepEqual(plan(act("select-window", "10"), where), { steps: [["tab.select", { index: 10 }]] });
+  assert.deepEqual(plan(act("zoom-pane"), where), { steps: [["pane.zoom", {}]] });
+  assert.deepEqual(plan(act("none"), where), { steps: [] });
+});
+
+test("a tab number that isn't there does nothing, as in tmux", () => {
+  assert.deepEqual(plan(act("select-window", "3"), { ...where, tabs: 2 }), { steps: [] });
+});
+
+test("next and previous pane wrap around the tab", () => {
+  assert.deepEqual(plan(act("select-pane", "next"), where), { steps: [["pane.focus", { pane: "p1" }]] });
+  assert.deepEqual(plan(act("select-pane", "previous"), where), { steps: [["pane.focus", { pane: "p2" }]] });
+  assert.deepEqual(plan(act("select-pane", "next"), { panes: ["p1"], focused: "p1", tabs: 1 }), { steps: [] });
+});
+
+test("actions not built yet say so", () => {
+  assert.match(plan(act("kill-pane"), where).notice, /doesn't do kill-pane yet/);
+  assert.match(plan(act("select-pane", "last"), where).notice, /select-pane last/);
+});

@@ -1,0 +1,61 @@
+// What an action does in Herdr: the app commands to run, in order, or a short notice saying
+// why it can't yet. Knows nothing about Herdr's API (main.js runs the commands), so node can
+// test it.
+
+/**
+ * @typedef {import("./actions.js").Action} Action
+ * An app command and its arguments, as `run(name, args)` takes them.
+ * @typedef {[name: string, args: Record<string, unknown>]} Step
+ * The panes of the focused tab, in Herdr's order, the focused one, and how many tabs its
+ * space shows (tab.select counts only tabs that aren't settled).
+ * @typedef {{ panes: string[], focused: string | null, tabs: number }} Where
+ * @typedef {{ steps: Step[] } | { notice: string }} Plan
+ */
+
+/**
+ * The commands for an action.
+ * @param {Action} action
+ * @param {Where} where
+ * @returns {Plan}
+ */
+export function plan(action, where) {
+  const [arg] = action.args;
+  switch (action.name) {
+    case "split-window":
+      return { steps: [["pane.split", { direction: arg }]] };
+    case "select-pane":
+      if (arg === "next" || arg === "previous") {
+        const pane = cycle(where, arg === "next" ? 1 : -1);
+        return { steps: pane ? [["pane.focus", { pane }]] : [] };
+      }
+      if (arg === "last") break;
+      return { steps: [["pane.go", { direction: arg }]] };
+    case "zoom-pane":
+      return { steps: [["pane.zoom", {}]] };
+    case "new-window":
+      return { steps: [["tab.new", {}]] };
+    case "next-window":
+      return { steps: [["tab.next", {}]] };
+    case "previous-window":
+      return { steps: [["tab.prev", {}]] };
+    case "select-window":
+      // tmux does nothing for a window that isn't there; Herdr would show an error.
+      return { steps: Number(arg) <= where.tabs ? [["tab.select", { index: Number(arg) }]] : [] };
+    case "none":
+      return { steps: [] };
+  }
+  return { notice: `tmux keys doesn't do ${[action.name, ...action.args].join(" ")} yet.` };
+}
+
+/**
+ * The pane `by` places from the focused one, wrapping as tmux's `select-pane -t :.+` does;
+ * null when the tab has one pane or none is focused.
+ * @param {Where} where
+ * @param {number} by
+ * @returns {string | null}
+ */
+function cycle({ panes, focused }, by) {
+  const at = focused === null ? -1 : panes.indexOf(focused);
+  if (at < 0 || panes.length < 2) return null;
+  return panes[(at + by + panes.length) % panes.length];
+}
