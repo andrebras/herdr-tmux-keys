@@ -21,3 +21,30 @@ Work in progress: the mod is being built in small pull requests.
 3. Press the prefix, then a tmux key: `%` or `"` to split, an arrow to move (press more arrows within half a second without the prefix), `z` to zoom, `c` for a new tab, `n` and `p` for the next and previous tab, `1` to `9` for a tab, `0` for the tenth. Esc cancels.
 
 To change a key, add it to the `mod:tmux-keys` section with a tmux keys action, such as `"|": "tmux-keys.split-window:right"`. `"tmux-keys.none"` turns a key off.
+
+### Ready-made key sets
+
+Add a set to the `mod:tmux-keys` section of `keys.json` once. Updating the mod never changes `keys.json`, so your keys stay.
+
+**pain-control style**, as the popular [tmux-pain-control](https://github.com/tmux-plugins/tmux-pain-control) plugin sets them: `|` and `-` split, h/j/k/l and Ctrl+h/j/k/l move, and H/J/K/L resize by 5.
+
+```json
+"mod:tmux-keys": {
+  "|": "tmux-keys.split-window:right",
+  "-": "tmux-keys.split-window:down",
+  "h": "tmux-keys.select-pane:left",
+  "j": "tmux-keys.select-pane:down",
+  "k": "tmux-keys.select-pane:up",
+  "l": "tmux-keys.select-pane:right",
+  "ctrl-h": "tmux-keys.select-pane:left",
+  "ctrl-j": "tmux-keys.select-pane:down",
+  "ctrl-k": "tmux-keys.select-pane:up",
+  "ctrl-l": "tmux-keys.select-pane:right",
+  "shift-h": "tmux-keys.resize-pane:left:5",
+  "shift-j": "tmux-keys.resize-pane:down:5",
+  "shift-k": "tmux-keys.resize-pane:up:5",
+  "shift-l": "tmux-keys.resize-pane:right:5"
+}
+```
+
+Resizing isn't built yet: until it is, H/J/K/L show a "not yet" notice. pain-control's `\` and `_` (full-width splits) and `<` and `>` (move a window) have no Herdr command yet, so they aren't in the set.
