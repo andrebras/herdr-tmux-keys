@@ -48,3 +48,14 @@ Add a set to the `mod:tmux-keys` section of `keys.json` once. Updating the mod n
 ```
 
 Resizing isn't built yet: until it is, H/J/K/L show a "not yet" notice. pain-control's `\` and `_` (full-width splits) and `<` and `>` (move a window) have no Herdr command yet, so they aren't in the set.
+
+## Real tmux inside Herdr
+
+tmux keys takes its leader key everywhere in Herdr, so real tmux running in a pane never gets it. If you run tmux inside Herdr, for example with the [herdr-tmux](https://github.com/andrebras/herdr-tmux) mod, give tmux keys a different leader from your tmux prefix. For example, keep Ctrl+B for tmux and use Ctrl+Space for tmux keys:
+
+```json
+"global": { "ctrl-space": "mod.open:tmux-keys" },
+"mod:tmux-keys": { "ctrl-space": "tmux-keys.send-prefix" }
+```
+
+Each leader then always goes to one place, whatever runs in the focused pane. tmux users do the same when they run tmux inside tmux.
