@@ -7,7 +7,7 @@ body:
       value: |
         Thank you for reporting a bug. Please search the existing issues first.
         For a security problem, do not use this form: follow SECURITY.md instead.
-        Use invented project and folder names (such as `acme-web`) in what you paste, and remove anything private from your `.tmux.conf`.
+        Use invented project and folder names (such as `acme-web`) in what you paste, and remove anything private from what you paste.
   - type: textarea
     id: what-happened
     attributes:
@@ -46,11 +46,11 @@ body:
     validations:
       required: true
   - type: textarea
-    id: tmux-conf
+    id: keys
     attributes:
-      label: The lines of your .tmux.conf that matter
-      description: The prefix and the bind-key lines for the keys involved, if you have a `.tmux.conf`.
-      render: text
+      label: Your tmux keys lines in keys.json
+      description: The line that binds your prefix, and your `mod:tmux-keys` section, if you changed any keys in Herdr's `keys.json`.
+      render: json
   - type: dropdown
     id: os
     attributes:
