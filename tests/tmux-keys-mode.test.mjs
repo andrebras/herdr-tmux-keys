@@ -1,10 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { defaultAction, press, REPEAT_MS } from "../mods/tmux-keys/mode.js";
-import { plan, rememberTab } from "../mods/tmux-keys/steps.js";
+import { cellSize, plan, rememberTab } from "../mods/tmux-keys/steps.js";
 
 const act = (name, ...args) => ({ name, args });
-const where = { panes: ["p1", "p2", "p3"], focused: "p3", tabs: 10, lastTab: "t1" };
+const where = { panes: ["p1", "p2", "p3"], focused: "p3", tabs: 10, lastTab: "t1", cell: { width: 8, height: 16 } };
 
 test("a key press finds tmux's default action", () => {
   assert.deepEqual(defaultAction("%"), act("split-window", "right"));
@@ -52,9 +52,18 @@ test("a tab number that isn't there does nothing, as in tmux", () => {
 test("next and previous pane wrap around the tab", () => {
   assert.deepEqual(plan(act("select-pane", "next"), where), { steps: [["pane.focus", { pane: "p1" }]] });
   assert.deepEqual(plan(act("select-pane", "previous"), where), { steps: [["pane.focus", { pane: "p2" }]] });
-  assert.deepEqual(plan(act("select-pane", "next"), { panes: ["p1"], focused: "p1", tabs: 1, lastTab: null }), {
-    steps: [],
-  });
+  assert.deepEqual(
+    plan(act("select-pane", "next"), {
+      panes: ["p1"],
+      focused: "p1",
+      tabs: 1,
+      lastTab: null,
+      cell: { width: 8, height: 16 },
+    }),
+    {
+      steps: [],
+    },
+  );
 });
 
 test("actions not built yet say so", () => {
@@ -73,4 +82,15 @@ test("last window goes to the tab of an earlier prefix press", () => {
   h = rememberTab(h, "t2");
   assert.deepEqual(h, { current: "t2", previous: "t1" });
   assert.deepEqual(rememberTab(h, null), h);
+});
+
+test("resize moves the border by tmux's cells, in pixels", () => {
+  assert.deepEqual(plan(act("resize-pane", "left"), where), { steps: [["pane.resize", { direction: "left", px: 8 }]] });
+  assert.deepEqual(plan(act("resize-pane", "left", "5"), where), {
+    steps: [["pane.resize", { direction: "left", px: 40 }]],
+  });
+  assert.deepEqual(plan(act("resize-pane", "down", "5"), where), {
+    steps: [["pane.resize", { direction: "down", px: 80 }]],
+  });
+  assert.deepEqual(cellSize(10), { width: 6, height: 12 });
 });
