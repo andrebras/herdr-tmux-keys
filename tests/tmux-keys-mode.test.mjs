@@ -41,6 +41,8 @@ test("actions become Herdr commands", () => {
   assert.deepEqual(plan(act("select-window", "10"), where), { steps: [["tab.select", { index: 10 }]] });
   assert.deepEqual(plan(act("zoom-pane"), where), { steps: [["pane.zoom", {}]] });
   assert.deepEqual(plan(act("none"), where), { steps: [] });
+  assert.deepEqual(plan(act("choose-tree", "windows"), where), { steps: [["mod.open", { name: "picker" }]] });
+  assert.deepEqual(plan(act("choose-tree", "sessions"), where), { steps: [["mod.open", { name: "picker" }]] });
 });
 
 test("a tab number that isn't there does nothing, as in tmux", () => {

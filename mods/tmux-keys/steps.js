@@ -41,6 +41,10 @@ export function plan(action, where) {
     case "select-window":
       // tmux does nothing for a window that isn't there; Herdr would show an error.
       return { steps: Number(arg) <= where.tabs ? [["tab.select", { index: Number(arg) }]] : [] };
+    case "choose-tree":
+      // Herdr's own "Go to…" picker lists tabs and spaces (tmux's windows and sessions)
+      // together, so w and s both open it.
+      return { steps: [["mod.open", { name: "picker" }]] };
     case "none":
       return { steps: [] };
   }

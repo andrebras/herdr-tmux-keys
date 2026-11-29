@@ -31,7 +31,7 @@ export const ACTIONS = {
   "next-session": { args: [], about: "go to the next space" },
   "previous-session": { args: [], about: "go to the previous space" },
   "rename-session": { args: [], about: "name the space" },
-  "choose-tree": { args: [["windows", "sessions"]], about: "pick a tab or a space from a list" },
+  "choose-tree": { args: [["windows", "sessions"]], about: "open Herdr's Go to… picker of tabs and spaces" },
   detach: { args: [], about: "hide Herdr's window" },
   "copy-mode": { args: [], about: "select and copy text with the keyboard" },
   "send-prefix": { args: [], about: "send the prefix to the program in the pane" },
