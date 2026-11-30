@@ -17,7 +17,7 @@ All code is in `mods/tmux-keys/`. Only `main.js` talks to Herdr. The other modul
 - `keys.js` turns a key press into tmux's name for it (`C-b`, `M-Left`, `%`), and back into Herdr's spelling (`ctrl-b`, `alt-left`).
 - `actions.js` lists the actions, named after the tmux commands they copy (`split-window`, `select-pane`), and reads an action's text, such as `resize-pane:left:5`.
 - `defaults.js` is tmux's default prefix table, as actions, plus the keys Herdr can't do, each with the reason.
-- `mode.js` is prefix mode: one key after the prefix, and repeat.
+- `mode.js` is prefix mode: one key after the prefix, repeat, and the notice for a key Herdr can't do.
 - `steps.js` turns an action into the Herdr commands to run, or into a notice saying why it can't.
 
 ## Keys
