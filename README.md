@@ -1,30 +1,101 @@
-# herdr-tmux-keys
+# tmux keys for Herdr
 
-tmux's prefix and keys for the [Herdr](https://herdr.dev) desktop app: press your tmux prefix, then a tmux key, and Herdr does the same thing.
+[![CI](https://github.com/andrebras/herdr-tmux-keys/actions/workflows/ci.yml/badge.svg)](https://github.com/andrebras/herdr-tmux-keys/actions/workflows/ci.yml)
+[![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 
-Work in progress: the mod is being built in small pull requests.
+**Your prefix, then a tmux key: Herdr does what tmux would.** tmux keys brings tmux's way of working to the [Herdr](https://herdr.dev) desktop app. Press the prefix, and a quiet `[prefix]` hint shows at the bottom of the window. Then `%` splits, the arrows move between panes, `z` zooms, `c` opens a tab and `1` goes to the first one, with no new shortcuts to learn.
 
-## Try it
+<p align="center">
+  <img src="preview.png" width="720" alt="Herdr with two terminal panes side by side in an acme-web space, and a small [prefix] hint at the bottom, waiting for a tmux key.">
+</p>
 
-1. Copy `mods/tmux-keys` into `~/.config/herdr-app/mods/`.
-2. Bind your prefix in `~/.config/herdr-app/keys.json`. Add these lines to the sections already there, or add the sections, but don't replace the file: that would drop your other shortcuts. This example uses tmux's Ctrl+B:
+## Why tmux keys
 
-   ```json
-   {
-     "global": { "ctrl-b": "mod.open:tmux-keys" },
-     "mod:tmux-keys": { "ctrl-b": "tmux-keys.send-prefix" }
-   }
-   ```
+- **tmux's keys, out of the box.** tmux's default prefix keys work as they do in tmux, including repeat: after the prefix, more arrows within half a second keep moving without the prefix.
+- **Yours, once.** Change the prefix or any key in Herdr's own `keys.json`. Updating the mod never touches that file, and a ready-made set gives you the popular pain-control keys in one paste.
+- **Honest.** A tmux key Herdr can't do yet shows a short notice saying so, instead of doing nothing.
+- **Light.** No settings file, no background work: the mod runs only between the prefix and the next key.
 
-   The first line opens prefix mode. The second is for pressing the prefix twice, which in tmux sends it to the program in the pane. For now it shows a "not yet" notice; without it, the second press would just close prefix mode.
+## Install
 
-3. Press the prefix, then a tmux key: `%` or `"` to split, an arrow to move (press more arrows within half a second without the prefix), `z` to zoom, `c` for a new tab, `n` and `p` for the next and previous tab, `1` to `9` for a tab, `0` for the tenth, `w` or `s` for Herdr's Go to… picker of tabs and spaces. Esc cancels.
+Give the coding agent you run in Herdr this line:
 
-To change a key, add it to the `mod:tmux-keys` section with a tmux keys action, such as `"|": "tmux-keys.split-window:right"`. `"tmux-keys.none"` turns a key off.
+```text
+Read ~/.config/herdr-app/AGENTS.md, then add this mod: https://github.com/andrebras/herdr-tmux-keys
+```
+
+Or by hand:
+
+```sh
+git clone https://github.com/andrebras/herdr-tmux-keys.git
+cp -R herdr-tmux-keys/mods/tmux-keys ~/.config/herdr-app/mods/
+herdr-app check ~/.config/herdr-app/mods/tmux-keys
+```
+
+Then bind your prefix in `~/.config/herdr-app/keys.json`. Add these lines to the sections already there, or add the sections. Don't replace the file: that would drop your other shortcuts. This example uses tmux's Ctrl+B:
+
+```json
+"global": { "ctrl-b": "mod.open:tmux-keys" },
+"mod:tmux-keys": { "ctrl-b": "tmux-keys.last-window" }
+```
+
+The first line opens prefix mode. The second decides what the prefix pressed twice does; here it goes back to the last tab, as many tmux users set it. Without it, the second press closes prefix mode. With `HERDR_APP_HOME` set, use that folder instead. To update, copy `mods/tmux-keys` again; your keys live in `keys.json`, outside it.
+
+## Keys
+
+After the prefix. "Repeats" means more presses within half a second work without the prefix, as tmux's `bind-key -r` keys do.
+
+| Key                            | What it does                                        | Compared with tmux                                             |
+| ------------------------------ | --------------------------------------------------- | -------------------------------------------------------------- |
+| `%` `"`                        | Split right, split down                             | Same                                                           |
+| ← ↑ → ↓                        | Go to the pane in that direction (repeats)          | Same                                                           |
+| `o`                            | Go to the next pane                                 | Panes in Herdr's order                                         |
+| Ctrl+arrow, Alt+arrow          | Resize by 1 cell, by 5 cells (repeats)              | Cells are estimated from the font size                         |
+| `z`                            | Zoom the pane in or out                             | Same                                                           |
+| `c` `n` `p`                    | New tab, next tab, previous tab                     | tmux's windows are Herdr's tabs                                |
+| `l`                            | Go back to the last tab                             | The tab you were in at an earlier prefix press                 |
+| `1`–`9`, `0`                   | Go to that tab; `0` is the tenth                    | Like tmux with `base-index 1`, since Herdr numbers tabs from 1 |
+| `w` `s`                        | Open Herdr's Go to… picker of tabs and spaces       | tmux's sessions are Herdr's spaces                             |
+| Esc                            | Cancel                                              | Same                                                           |
+| **Not built yet**              | Show a "not yet" notice                             |                                                                |
+| `x` `&`                        | Close the pane, close the tab, after a y/n question |                                                                |
+| `;` `{` `}` `,` `$` `T`        | Last pane, swap panes, rename tab, space or pane    |                                                                |
+| `(` `)` `d` `[` `?`            | Previous and next space, detach, copy mode, help    |                                                                |
+| Prefix twice (`C-b`)           | Send the prefix to the program in the pane          | Needs Herdr's `terminal.send_key`, not in Herdr 0.1.18 yet     |
+| **Not possible in Herdr**      | Show the reason                                     |                                                                |
+| `Space` `M-1`–`M-5` `E`        | Preset layouts                                      | Herdr has no preset layouts yet                                |
+| `!` `q`                        | Break a pane out, number the panes                  | Herdr has no command for these yet                             |
+| `:` `'` `.` `/` `f` and others | tmux's command prompt, paste buffers, menus, clock  | Herdr has nothing like them                                    |
+
+On Linux, Herdr's own Alt+arrow keys run before prefix mode sees them. To resize with prefix then Alt+arrow there, add lines such as `"alt-left": "tmux-keys.resize-pane:left:5"` to the `mod:tmux-keys` section.
+
+## Change keys
+
+Add a key to the `mod:tmux-keys` section of `keys.json`, with a tmux keys action. It runs ahead of tmux's default for that key:
+
+```json
+"mod:tmux-keys": {
+  "|": "tmux-keys.split-window:right",
+  "x": "tmux-keys.none"
+}
+```
+
+`tmux-keys.none` turns a key off. The value must be a tmux keys action: a plain Herdr command would run without tmux keys knowing, so prefix mode would stay open.
+
+| Action                                                            | What it does                  |
+| ----------------------------------------------------------------- | ----------------------------- |
+| `split-window:right`, `split-window:down`                         | Split the pane                |
+| `select-pane:left` (`right`, `up`, `down`, `next`, `previous`)    | Go to another pane            |
+| `resize-pane:left` (`right`, `up`, `down`), with `:5` for 5 cells | Move the pane's border        |
+| `zoom-pane`                                                       | Zoom the pane in or out       |
+| `new-window`, `next-window`, `previous-window`, `last-window`     | New tab, next, previous, last |
+| `select-window:3`                                                 | Go to tab 3                   |
+| `choose-tree:windows`, `choose-tree:sessions`                     | Open Herdr's Go to… picker    |
+| `none`                                                            | Do nothing                    |
 
 ### Ready-made key sets
 
-Add a set to the `mod:tmux-keys` section of `keys.json` once. Updating the mod never changes `keys.json`, so your keys stay.
+Paste a set into the `mod:tmux-keys` section once.
 
 **pain-control style**, as the popular [tmux-pain-control](https://github.com/tmux-plugins/tmux-pain-control) plugin sets them: `|` and `-` split, h/j/k/l and Ctrl+h/j/k/l move, and H/J/K/L resize by 5.
 
@@ -47,15 +118,40 @@ Add a set to the `mod:tmux-keys` section of `keys.json` once. Updating the mod n
 }
 ```
 
-Resizing isn't built yet: until it is, H/J/K/L show a "not yet" notice. pain-control's `\` and `_` (full-width splits) and `<` and `>` (move a window) have no Herdr command yet, so they aren't in the set.
+pain-control's `\` and `_` (full-width splits) and `<` and `>` (move a window) have no Herdr command yet, so they aren't in the set.
 
 ## Real tmux inside Herdr
 
-tmux keys takes its leader key everywhere in Herdr, so real tmux running in a pane never gets it. If you run tmux inside Herdr, for example with the [herdr-tmux](https://github.com/andrebras/herdr-tmux) mod, give tmux keys a different leader from your tmux prefix. For example, keep Ctrl+B for tmux and use Ctrl+Space for tmux keys:
+tmux keys takes its prefix everywhere in Herdr, so real tmux running in a pane never gets it. If you run tmux inside Herdr, for example with the [herdr-tmux](https://github.com/andrebras/herdr-tmux) mod, give tmux keys a different prefix from your tmux one. For example, keep Ctrl+B for tmux and use Ctrl+Space for tmux keys:
 
 ```json
 "global": { "ctrl-space": "mod.open:tmux-keys" },
-"mod:tmux-keys": { "ctrl-space": "tmux-keys.send-prefix" }
+"mod:tmux-keys": { "ctrl-space": "tmux-keys.last-window" }
 ```
 
-Each leader then always goes to one place, whatever runs in the focused pane. tmux users do the same when they run tmux inside tmux.
+Each prefix then always goes to one place, whatever runs in the focused pane. tmux users do the same when they run tmux inside tmux.
+
+<details>
+<summary><strong>How it works</strong></summary>
+
+- **Prefix mode.** The prefix opens the mod as an invisible, window-sized popup. It takes the keyboard, shows the hint above the status bar, runs the next key's action and closes. A repeatable action keeps it open for 500 milliseconds, tmux's default `repeat-time`. Esc closes it, as it closes any Herdr popup.
+- **Keys.** Herdr runs the `mod:tmux-keys` section of `keys.json` first, while the popup has the keyboard, and sends those actions to the mod. Any other key is looked up in tmux's default table.
+- **Last tab.** Herdr doesn't tell mods which tab came before, so tmux keys remembers the tab at each prefix press, in the mod's storage.
+
+</details>
+
+<details>
+<summary><strong>What it reads and runs</strong></summary>
+
+- **Reads:** Herdr's panes, tabs, spaces and font size, at each key press.
+- **Asks Herdr to:** split, focus, resize and zoom panes, make and select tabs, and open its Go to… picker. It closes nothing.
+- **Stores:** the last two tabs, in the mod's storage. It runs no programs and makes no network requests.
+
+</details>
+
+## More
+
+- [CHANGELOG.md](CHANGELOG.md): what changed in each version.
+- [CONTRIBUTING.md](CONTRIBUTING.md): set up, run the checks, send a change.
+- [SECURITY.md](SECURITY.md): report a vulnerability privately.
+- [Apache License 2.0](LICENSE).
