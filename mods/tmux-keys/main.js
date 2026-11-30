@@ -179,6 +179,7 @@ export default class TmuxKeys extends View {
     // A window-sized, see-through popup, so the hint can sit anywhere in the window. Herdr insets
     // popups by 8px; -8 undoes it. Closing the popup takes the hint away with prefix mode.
     const size = window.viewport_size();
+    const confirm = this.phase === "confirm";
     return v_flex()
       .id("tmux-keys")
       .relative()
@@ -196,6 +197,8 @@ export default class TmuxKeys extends View {
       .child(
         // Centred above Herdr's status bar (28px), away from the notices in the bottom-right
         // corner, on a small card so nothing behind it shows through.
+        // The close question is bigger and in the theme's "blocked" color, since it waits for an
+        // answer and is easy to miss at the hint's size.
         h_flex()
           .absolute()
           .left(0)
@@ -204,16 +207,16 @@ export default class TmuxKeys extends View {
           .justify_center()
           .child(
             h_flex()
-              .h(24)
-              .px(8)
+              .h(confirm ? 36 : 24)
+              .px(confirm ? 14 : 8)
               .items_center()
               .rounded(6)
-              .border(1)
-              .border_color(/** @type {Color} */ (t.border))
+              .border(confirm ? 2 : 1)
+              .border_color(/** @type {Color} */ (confirm ? t.blocked : t.border))
               .bg(/** @type {Color} */ (t.popover))
-              .text_color(/** @type {Color} */ (t.muted))
-              .text_size(11.8)
-              .child(this.phase === "confirm" ? this.question : this.phase === "repeat" ? "[repeat]" : "[prefix]"),
+              .text_color(/** @type {Color} */ (confirm ? t.foreground : t.muted))
+              .text_size(confirm ? 15 : 11.8)
+              .child(confirm ? this.question : this.phase === "repeat" ? "[repeat]" : "[prefix]"),
           ),
       );
   }
