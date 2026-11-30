@@ -3,7 +3,8 @@
 // shows a quiet "[prefix]" hint centred above the status bar, runs the next key's action and
 // closes; Esc closes it, as Herdr closes any popup. Closing a pane or a tab first asks a y/n
 // question in the hint. Keys in keys.json's `mod:tmux-keys` section reach it as
-// `tmux-keys.<action>` through nextCommand(), ahead of tmux's defaults.
+// `tmux-keys.<action>` through nextCommand(), ahead of tmux's defaults. When something else
+// takes the keyboard, such as another mod's popup, prefix mode closes.
 // The logic lives in mode.js, steps.js and actions.js; this file only talks to Herdr.
 
 import { View } from "gpui-kit";
@@ -34,6 +35,9 @@ import { cellSize, plan, rememberTab } from "./steps.js";
  */
 
 const TABS_KEY = "tmux-keys.tabs";
+
+/** How often prefix mode checks that it still has the keyboard, in milliseconds. */
+const FOCUS_CHECK_MS = 100;
 
 /** The tab history kept between prefix presses (each press opens a new copy of this view). */
 function readTabs() {
@@ -70,6 +74,8 @@ export default class TmuxKeys extends View {
   /** The commands a y answer runs, with the pane or tab id taken when the key was pressed. */
   /** @type {import("./steps.js").Step[]} */
   pending = [];
+  /** Whether the popup has had the keyboard yet, so a check before it renders can't close it. */
+  hadFocus = false;
 
   init(/** @type {unknown} */ _props, /** @type {import("gpui-kit").Context} */ cx) {
     this.handle = cx.focus_handle();
@@ -77,6 +83,12 @@ export default class TmuxKeys extends View {
     this.tabs = rememberTab(readTabs(), focused()?.tab ?? null);
     writeTabs(this.tabs);
     if (checking()) return; // `herdr-app check` runs init; the command loop would never end
+    // gpui-kit has no event for a plain element losing the keyboard, so check it while open:
+    // when another popup takes it, the hint would otherwise stay behind that popup.
+    cx.timer.every(FOCUS_CHECK_MS, () => {
+      if (this.handle.is_focused()) this.hadFocus = true;
+      else if (this.hadFocus) this.close();
+    });
     cx.spawn(async (cx) => {
       for (;;) {
         const text = await nextCommand();
