@@ -24,7 +24,7 @@ import {
 } from "herdr";
 import { parseAction } from "./actions.js";
 import { eventKey } from "./keys.js";
-import { confirms, defaultAction, press, REPEAT_MS } from "./mode.js";
+import { confirms, defaultAction, press, REPEAT_MS, unsupportedNotice } from "./mode.js";
 import { cellSize, plan, rememberTab } from "./steps.js";
 
 /**
@@ -112,11 +112,16 @@ export default class TmuxKeys extends View {
    * One key press in prefix mode, with the action it runs (null: the key isn't bound).
    * @param {Action | null} action
    * @param {AnyContext} cx
+   * @param {string | null} [notice] why Herdr can't do the key, for a key with no action
    */
-  press(action, cx) {
+  press(action, cx, notice = null) {
     if (this.closed) return;
-    const outcome = press(this.phase, action);
-    const result = outcome.action ? plan(outcome.action, this.where()) : null;
+    const outcome = press(this.phase, action, notice);
+    const result = outcome.action
+      ? plan(outcome.action, this.where())
+      : outcome.notice
+        ? { notice: outcome.notice }
+        : null;
     if (result && "ask" in result && result.ask) {
       this.phase = "confirm";
       this.question = result.ask;
@@ -190,8 +195,9 @@ export default class TmuxKeys extends View {
       .track_focus(this.handle)
       .on_key_down((e, cx) => {
         cx.stop_propagation();
-        if (this.phase === "confirm") this.answer(eventKey(e));
-        else this.press(defaultAction(eventKey(e)), cx);
+        const key = eventKey(e);
+        if (this.phase === "confirm") this.answer(key);
+        else this.press(defaultAction(key), cx, unsupportedNotice(key));
       })
       .on_mouse_down("left", () => this.close())
       .child(

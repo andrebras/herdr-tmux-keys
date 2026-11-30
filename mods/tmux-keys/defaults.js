@@ -1,8 +1,8 @@
 // tmux's default prefix keys (`tmux -f /dev/null list-keys -T prefix`, tmux 3.4 to 3.8), as
-// tmux keys actions. Keys with nothing like them in Herdr are listed with the reason, so the
-// help can show them rather than leave them out. One change from tmux, on purpose: 1 to 9 go
-// to Herdr's tabs 1 to 9 and 0 to tab 10, as with tmux's `base-index 1`, since Herdr numbers
-// tabs from 1.
+// tmux keys actions. Keys with nothing like them in Herdr are listed with the reason, so
+// pressing one shows why, and the help can show them rather than leave them out. One change
+// from tmux, on purpose: 1 to 9 go to Herdr's tabs 1 to 9 and 0 to tab 10, as with tmux's
+// `base-index 1`, since Herdr numbers tabs from 1.
 
 /** The keys tmux keys does, by canonical tmux key, with the action each runs. */
 /** @type {Record<string, string>} */
