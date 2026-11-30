@@ -63,7 +63,7 @@ tmux resizes a pane by cells (one character wide or one line tall); Herdr resize
 
 ## Real tmux inside Herdr
 
-The mod takes its prefix everywhere in Herdr, so real tmux running in a pane never gets the same prefix. The answer is to use a different prefix for tmux keys and for tmux, as tmux users do when they run tmux inside tmux. The other answer, passing the prefix through to the program, needs a command to send a key to a terminal, and Herdr 0.1.18 has no `terminal.send_key`. Two prefixes also make each key always go to one place, whatever runs in the pane.
+The mod takes its prefix everywhere in Herdr, so real tmux running in a pane never gets the same prefix. The answer is to use a different prefix for tmux keys and for tmux, as tmux users do when they run tmux inside tmux. Passing the prefix through to the program would mean a key does different things depending on what runs in the pane; two prefixes make each key always go to one place. Herdr 0.1.18's `terminal.send_key` does let the mod send a key to the program, so tmux's own prefix-twice key (`send-prefix`) is planned for after v0.1.0, as an extra, not as the answer for real tmux.
 
 ## Closing panes and tabs
 
