@@ -1,20 +1,22 @@
 // What an action does in Herdr: the app commands to run, in order, or a short notice saying
-// why it can't yet. Knows nothing about Herdr's API (main.js runs the commands), so node can
+// why it can't yet. Closing a pane or a tab asks a y/n question first, as tmux does. Knows nothing about Herdr's API (main.js runs the commands), so node can
 // test it.
 
 /**
  * @typedef {import("./actions.js").Action} Action
  * An app command and its arguments, as `run(name, args)` takes them.
  * @typedef {[name: string, args: Record<string, unknown>]} Step
- * The panes of the focused tab, in Herdr's order, the focused one, how many tabs its space
- * shows (tab.select counts only tabs that aren't settled), and the last tab (null: none).
+ * The panes of the focused tab, in Herdr's order, the focused pane and tab, how many tabs its
+ * space shows (tab.select counts only tabs that aren't settled), and the last tab (null: none).
  * `cell` is a terminal cell's size in pixels, an estimate from the font size, since Herdr
  * resizes panes in pixels and tmux in cells.
- * @typedef {{ panes: string[], focused: string | null, tabs: number, lastTab: string | null,
- *   cell: { width: number, height: number } }} Where
+ * @typedef {{ panes: string[], focused: string | null, tab: string | null, tabs: number,
+ *   lastTab: string | null, cell: { width: number, height: number } }} Where
  * The tab that was focused at the last two prefix presses, as tab ids.
  * @typedef {{ current: string | null, previous: string | null }} TabHistory
- * @typedef {{ steps: Step[] } | { notice: string }} Plan
+ * The commands to run, and the question to ask before running them (none: run them now), or a
+ * notice saying why the action can't be done yet.
+ * @typedef {{ steps: Step[], ask?: string } | { notice: string }} Plan
  */
 
 /**
@@ -42,6 +44,12 @@ export function plan(action, where) {
     }
     case "zoom-pane":
       return { steps: [["pane.zoom", {}]] };
+    case "kill-pane":
+      // Always the pane's id: without one, pane.close run from prefix mode's popup would close
+      // the popup instead. With no pane focused (a layout's terminal block), there is none.
+      return where.focused
+        ? { steps: [["pane.close", { pane: where.focused }]], ask: "close this pane? (y/n)" }
+        : { steps: [] };
     case "new-window":
       return { steps: [["tab.new", {}]] };
     case "last-window":
@@ -50,6 +58,9 @@ export function plan(action, where) {
       return { steps: [["tab.next", {}]] };
     case "previous-window":
       return { steps: [["tab.prev", {}]] };
+    case "kill-window":
+      // Always the tab's id, for the same reason as kill-pane.
+      return where.tab ? { steps: [["tab.close", { id: where.tab }]], ask: "close this tab? (y/n)" } : { steps: [] };
     case "select-window":
       // tmux does nothing for a window that isn't there; Herdr would show an error.
       return { steps: Number(arg) <= where.tabs ? [["tab.select", { index: Number(arg) }]] : [] };
