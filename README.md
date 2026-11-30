@@ -56,9 +56,9 @@ After the prefix. "Repeats" means more presses within half a second work without
 | `l`                            | Go back to the last tab                             | The tab you were in at an earlier prefix press                 |
 | `1`–`9`, `0`                   | Go to that tab; `0` is the tenth                    | Like tmux with `base-index 1`, since Herdr numbers tabs from 1 |
 | `w` `s`                        | Open Herdr's Go to… picker of tabs and spaces       | tmux's sessions are Herdr's spaces                             |
+| `x` `&`                        | Close the pane, close the tab, after a y/n question | Same: `y` closes, any other key cancels                        |
 | Esc                            | Cancel                                              | Same                                                           |
 | **Not built yet**              | Show a "not yet" notice                             |                                                                |
-| `x` `&`                        | Close the pane, close the tab, after a y/n question |                                                                |
 | `;` `{` `}` `,` `$` `T`        | Last pane, swap panes, rename tab, space or pane    |                                                                |
 | `(` `)` `d` `[` `?`            | Previous and next space, detach, copy mode, help    |                                                                |
 | Prefix twice (`C-b`)           | Send the prefix to the program in the pane          | Needs Herdr's `terminal.send_key`, not in Herdr 0.1.18 yet     |
@@ -82,16 +82,17 @@ Add a key to the `mod:tmux-keys` section of `keys.json`, with a tmux keys action
 
 `tmux-keys.none` turns a key off. The value must be a tmux keys action: a plain Herdr command would run without tmux keys knowing, so prefix mode would stay open.
 
-| Action                                                            | What it does                  |
-| ----------------------------------------------------------------- | ----------------------------- |
-| `split-window:right`, `split-window:down`                         | Split the pane                |
-| `select-pane:left` (`right`, `up`, `down`, `next`, `previous`)    | Go to another pane            |
-| `resize-pane:left` (`right`, `up`, `down`), with `:5` for 5 cells | Move the pane's border        |
-| `zoom-pane`                                                       | Zoom the pane in or out       |
-| `new-window`, `next-window`, `previous-window`, `last-window`     | New tab, next, previous, last |
-| `select-window:3`                                                 | Go to tab 3                   |
-| `choose-tree:windows`, `choose-tree:sessions`                     | Open Herdr's Go to… picker    |
-| `none`                                                            | Do nothing                    |
+| Action                                                            | What it does                                  |
+| ----------------------------------------------------------------- | --------------------------------------------- |
+| `split-window:right`, `split-window:down`                         | Split the pane                                |
+| `select-pane:left` (`right`, `up`, `down`, `next`, `previous`)    | Go to another pane                            |
+| `resize-pane:left` (`right`, `up`, `down`), with `:5` for 5 cells | Move the pane's border                        |
+| `zoom-pane`                                                       | Zoom the pane in or out                       |
+| `kill-pane`, `kill-window`                                        | Close the pane, the tab, after a y/n question |
+| `new-window`, `next-window`, `previous-window`, `last-window`     | New tab, next, previous, last                 |
+| `select-window:3`                                                 | Go to tab 3                                   |
+| `choose-tree:windows`, `choose-tree:sessions`                     | Open Herdr's Go to… picker                    |
+| `none`                                                            | Do nothing                                    |
 
 ### Ready-made key sets
 
@@ -134,7 +135,7 @@ Each prefix then always goes to one place, whatever runs in the focused pane. tm
 <details>
 <summary><strong>How it works</strong></summary>
 
-- **Prefix mode.** The prefix opens the mod as an invisible, window-sized popup. It takes the keyboard, shows the hint above the status bar, runs the next key's action and closes. A repeatable action keeps it open for 500 milliseconds, tmux's default `repeat-time`. Esc closes it, as it closes any Herdr popup.
+- **Prefix mode.** The prefix opens the mod as an invisible, window-sized popup. It takes the keyboard, shows the hint above the status bar, runs the next key's action and closes. A repeatable action keeps it open for 500 milliseconds, tmux's default `repeat-time`. Closing a pane or a tab keeps it open for a y/n question in the hint instead. Esc closes it, as it closes any Herdr popup, and so does anything else that takes the keyboard, such as another mod's popup.
 - **Keys.** Herdr runs the `mod:tmux-keys` section of `keys.json` first, while the popup has the keyboard, and sends those actions to the mod. Any other key is looked up in tmux's default table.
 - **Last tab.** Herdr doesn't tell mods which tab came before, so tmux keys remembers the tab at each prefix press, in the mod's storage.
 
@@ -144,7 +145,7 @@ Each prefix then always goes to one place, whatever runs in the focused pane. tm
 <summary><strong>What it reads and runs</strong></summary>
 
 - **Reads:** Herdr's panes, tabs, spaces and font size, at each key press.
-- **Asks Herdr to:** split, focus, resize and zoom panes, make and select tabs, and open its Go to… picker. It closes nothing.
+- **Asks Herdr to:** split, focus, resize and zoom panes, make and select tabs, and open its Go to… picker. It closes a pane or a tab only after you answer `y` to its question.
 - **Stores:** the last two tabs, in the mod's storage. It runs no programs and makes no network requests.
 
 </details>
