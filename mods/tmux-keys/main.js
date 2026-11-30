@@ -29,6 +29,7 @@ import { cellSize, plan, rememberTab } from "./steps.js";
  * @typedef {import("./actions.js").Action} Action
  * @typedef {import("./mode.js").Phase} Phase
  * @typedef {import("gpui-kit").Context | import("gpui-kit").AsyncContext} AnyContext
+ * @typedef {import("gpui-kit").Color} Color
  */
 
 const TABS_KEY = "tmux-keys.tabs";
@@ -147,15 +148,27 @@ export default class TmuxKeys extends View {
       })
       .on_mouse_down("left", () => this.close())
       .child(
+        // Centred above Herdr's status bar (28px), away from the notices in the bottom-right
+        // corner, on a small card so nothing behind it shows through.
         h_flex()
           .absolute()
-          .right(14)
-          .bottom(0)
-          .h(28)
-          .items_center()
-          .text_color(/** @type {import("gpui-kit").Color} */ (t.muted))
-          .text_size(11.8)
-          .child(this.phase === "repeat" ? "[repeat]" : "[prefix]"),
+          .left(0)
+          .right(0)
+          .bottom(40)
+          .justify_center()
+          .child(
+            h_flex()
+              .h(24)
+              .px(8)
+              .items_center()
+              .rounded(6)
+              .border(1)
+              .border_color(/** @type {Color} */ (t.border))
+              .bg(/** @type {Color} */ (t.popover))
+              .text_color(/** @type {Color} */ (t.muted))
+              .text_size(11.8)
+              .child(this.phase === "repeat" ? "[repeat]" : "[prefix]"),
+          ),
       );
   }
 }
