@@ -1,8 +1,9 @@
 // Prefix mode in Herdr. A global keys.json binding opens this mod as an invisible popup when
 // the prefix is pressed (`"ctrl-b": "mod.open:tmux-keys"`). The popup takes the keyboard,
-// shows a quiet "[prefix]" hint in the window's corner, runs the next key's action and closes;
-// Esc closes it, as Herdr closes any popup. Keys in keys.json's `mod:tmux-keys` section reach
-// it as `tmux-keys.<action>` through nextCommand(), ahead of tmux's defaults.
+// shows a quiet "[prefix]" hint centred above the status bar, runs the next key's action and
+// closes; Esc closes it, as Herdr closes any popup. Closing a pane or a tab first asks a y/n
+// question in the hint. Keys in keys.json's `mod:tmux-keys` section reach it as
+// `tmux-keys.<action>` through nextCommand(), ahead of tmux's defaults.
 // The logic lives in mode.js, steps.js and actions.js; this file only talks to Herdr.
 
 import { View } from "gpui-kit";
@@ -22,7 +23,7 @@ import {
 } from "herdr";
 import { parseAction } from "./actions.js";
 import { eventKey } from "./keys.js";
-import { defaultAction, press, REPEAT_MS } from "./mode.js";
+import { confirms, defaultAction, press, REPEAT_MS } from "./mode.js";
 import { cellSize, plan, rememberTab } from "./steps.js";
 
 /**
@@ -64,6 +65,11 @@ export default class TmuxKeys extends View {
   closed = false;
   /** @type {import("./steps.js").TabHistory} */
   tabs = { current: null, previous: null };
+  /** The y/n question shown while the phase is "confirm". */
+  question = "";
+  /** The commands a y answer runs, with the pane or tab id taken when the key was pressed. */
+  /** @type {import("./steps.js").Step[]} */
+  pending = [];
 
   init(/** @type {unknown} */ _props, /** @type {import("gpui-kit").Context} */ cx) {
     this.handle = cx.focus_handle();
@@ -98,9 +104,17 @@ export default class TmuxKeys extends View {
   press(action, cx) {
     if (this.closed) return;
     const outcome = press(this.phase, action);
+    const result = outcome.action ? plan(outcome.action, this.where()) : null;
+    if (result && "ask" in result && result.ask) {
+      this.phase = "confirm";
+      this.question = result.ask;
+      this.pending = result.steps;
+      cx.notify();
+      return;
+    }
     // The next pull request gives outcome.pass keys to the program, as tmux does.
     if (!outcome.repeat) this.close();
-    if (outcome.action) this.act(outcome.action);
+    if (result) this.perform(result);
     if (!outcome.repeat) return;
     this.phase = "repeat";
     const generation = ++this.generation;
@@ -110,28 +124,47 @@ export default class TmuxKeys extends View {
     cx.notify();
   }
 
-  /** @param {Action} action */
-  act(action) {
+  /**
+   * The answer to the y/n question: y runs the waiting commands; any other key cancels them.
+   * Either way prefix mode closes.
+   * @param {string | null} key the canonical tmux key
+   */
+  answer(key) {
+    if (this.closed) return;
+    this.close();
+    if (confirms(key)) this.perform({ steps: this.pending });
+  }
+
+  /**
+   * Where the action runs: the focused tab, its panes, and what the plan needs to know.
+   * @returns {import("./steps.js").Where}
+   */
+  where() {
     const where = focused();
-    const result = plan(action, {
+    return {
       panes: panes()
         .filter((p) => p.tab === where?.tab)
         .map((p) => p.pane),
       focused: where?.pane ?? null,
+      tab: where?.tab ?? null,
       tabs:
         spaces()
           .find((s) => s.id === where?.space)
           ?.tabs.filter((t) => !t.settled).length ?? 0,
       lastTab: spaces().some((s) => s.tabs.some((t) => t.id === this.tabs.previous)) ? this.tabs.previous : null,
       cell: cellSize(Number(settings().font_size) || 14),
-    });
+    };
+  }
+
+  /** @param {import("./steps.js").Plan} result */
+  perform(result) {
     if ("notice" in result) notify({ title: "tmux keys", body: result.notice, level: "info", timeout: 4000 });
     else for (const [name, args] of result.steps) run(name, args);
   }
 
   render() {
     const t = theme();
-    // A window-sized, see-through popup, so the hint sits in the window's corner. Herdr insets
+    // A window-sized, see-through popup, so the hint can sit anywhere in the window. Herdr insets
     // popups by 8px; -8 undoes it. Closing the popup takes the hint away with prefix mode.
     const size = window.viewport_size();
     return v_flex()
@@ -144,7 +177,8 @@ export default class TmuxKeys extends View {
       .track_focus(this.handle)
       .on_key_down((e, cx) => {
         cx.stop_propagation();
-        this.press(defaultAction(eventKey(e)), cx);
+        if (this.phase === "confirm") this.answer(eventKey(e));
+        else this.press(defaultAction(eventKey(e)), cx);
       })
       .on_mouse_down("left", () => this.close())
       .child(
@@ -167,7 +201,7 @@ export default class TmuxKeys extends View {
               .bg(/** @type {Color} */ (t.popover))
               .text_color(/** @type {Color} */ (t.muted))
               .text_size(11.8)
-              .child(this.phase === "repeat" ? "[repeat]" : "[prefix]"),
+              .child(this.phase === "confirm" ? this.question : this.phase === "repeat" ? "[repeat]" : "[prefix]"),
           ),
       );
   }

@@ -1,14 +1,17 @@
 // Prefix mode, as tmux runs it: after the prefix, one key. A repeatable action (the arrow
 // moves and resizes) keeps the mode open for REPEAT_MS, so it can be pressed again without
-// the prefix; any other key ends it. Knows nothing about Herdr, so node can test it.
+// the prefix; any other key ends it. An action that asks a y/n question first (closing a pane
+// or a tab) keeps the mode open for the answer: y runs it, any other key cancels it. Knows
+// nothing about Herdr, so node can test it.
 
 import { parseAction, repeats } from "./actions.js";
 import { DEFAULT_KEYS } from "./defaults.js";
 
 /**
  * @typedef {import("./actions.js").Action} Action
- * Waiting for the key after the prefix, or for another repeatable key.
- * @typedef {"prefix" | "repeat"} Phase
+ * Waiting for the key after the prefix, for another repeatable key, or for the answer to a y/n
+ * question.
+ * @typedef {"prefix" | "repeat" | "confirm"} Phase
  * What a press does: the action to run (null: none), whether the mode stays open for another
  * repeatable key, and `pass` when tmux would give the key to the program in the pane instead,
  * as it does for a key pressed after a repeat.
@@ -36,7 +39,19 @@ export function defaultAction(key) {
  * @returns {Outcome}
  */
 export function press(phase, action) {
+  // An action that comes while a y/n question waits (a key bound in keys.json) is a "no".
+  if (phase === "confirm") return { action: null, repeat: false, pass: false };
   const again = action !== null && repeats(action);
   if (phase === "repeat" && !again) return { action: null, repeat: false, pass: true };
   return { action, repeat: again, pass: false };
+}
+
+/**
+ * Whether a key press answers yes to a y/n question: y, in either case, as tmux's
+ * confirm-before takes it. Any other key is a no.
+ * @param {string | null} key the canonical tmux key
+ * @returns {boolean}
+ */
+export function confirms(key) {
+  return key === "y" || key === "Y";
 }

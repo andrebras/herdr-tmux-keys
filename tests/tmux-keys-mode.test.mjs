@@ -1,10 +1,17 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { defaultAction, press, REPEAT_MS } from "../mods/tmux-keys/mode.js";
+import { confirms, defaultAction, press, REPEAT_MS } from "../mods/tmux-keys/mode.js";
 import { cellSize, plan, rememberTab } from "../mods/tmux-keys/steps.js";
 
 const act = (name, ...args) => ({ name, args });
-const where = { panes: ["p1", "p2", "p3"], focused: "p3", tabs: 10, lastTab: "t1", cell: { width: 8, height: 16 } };
+const where = {
+  panes: ["p1", "p2", "p3"],
+  focused: "p3",
+  tab: "t2",
+  tabs: 10,
+  lastTab: "t1",
+  cell: { width: 8, height: 16 },
+};
 
 test("a key press finds tmux's default action", () => {
   assert.deepEqual(defaultAction("%"), act("split-window", "right"));
@@ -56,6 +63,7 @@ test("next and previous pane wrap around the tab", () => {
     plan(act("select-pane", "next"), {
       panes: ["p1"],
       focused: "p1",
+      tab: "t1",
       tabs: 1,
       lastTab: null,
       cell: { width: 8, height: 16 },
@@ -67,7 +75,7 @@ test("next and previous pane wrap around the tab", () => {
 });
 
 test("actions not built yet say so", () => {
-  assert.match(plan(act("kill-pane"), where).notice, /doesn't do kill-pane yet/);
+  assert.match(plan(act("swap-pane", "next"), where).notice, /doesn't do swap-pane next yet/);
   assert.match(plan(act("select-pane", "last"), where).notice, /select-pane last/);
 });
 
@@ -93,4 +101,32 @@ test("resize moves the border by tmux's cells, in pixels", () => {
     steps: [["pane.resize", { direction: "down", px: 80 }]],
   });
   assert.deepEqual(cellSize(10), { width: 6, height: 12 });
+});
+
+test("closing a pane or a tab asks first, and names it by id, never the popup", () => {
+  assert.deepEqual(plan(act("kill-pane"), where), {
+    steps: [["pane.close", { pane: "p3" }]],
+    ask: "close this pane? (y/n)",
+  });
+  assert.deepEqual(plan(act("kill-window"), where), {
+    steps: [["tab.close", { id: "t2" }]],
+    ask: "close this tab? (y/n)",
+  });
+});
+
+test("with no pane or tab focused, there is nothing to close", () => {
+  assert.deepEqual(plan(act("kill-pane"), { ...where, focused: null }), { steps: [] });
+  assert.deepEqual(plan(act("kill-window"), { ...where, tab: null }), { steps: [] });
+});
+
+test("only y answers yes; any other key, or a keys.json action, cancels", () => {
+  assert.equal(confirms("y"), true);
+  assert.equal(confirms("Y"), true);
+  assert.equal(confirms("n"), false);
+  assert.equal(confirms("Escape"), false);
+  assert.equal(confirms("x"), false);
+  assert.equal(confirms(null), false);
+  assert.deepEqual(press("confirm", act("kill-pane")), { action: null, repeat: false, pass: false });
+  assert.deepEqual(press("confirm", act("last-window")), { action: null, repeat: false, pass: false });
+  assert.deepEqual(press("confirm", null), { action: null, repeat: false, pass: false });
 });
