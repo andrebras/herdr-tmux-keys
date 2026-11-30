@@ -75,11 +75,23 @@ Common types are `feat` (a new feature), `fix` (a bug fix), `docs` (documentatio
 
 A screenshot helps when a change alters what a person sees. Use invented names in it, never your real projects, folders or user name.
 
-To make `preview.png` again, run Herdr on a scratch setup so your own stays untouched:
+### The demo GIF
+
+`demo.gif`, at the top of the README, shows the main keys at work. When a change alters what it shows, make it again with:
+
+```sh
+bin/demo-gif
+```
+
+It needs Herdr and [ImageMagick](https://imagemagick.org) (`magick`). The script follows the steps below on its own: it runs a scratch Herdr under `/private/tmp/tkh`, drives it with `herdr-app do` commands (it never types on your screen), writes the keys a person would press under each frame, and deletes the scratch setup at the end. Look at every frame before you commit the GIF.
+
+### A screenshot by hand
+
+For another screenshot, run Herdr on a scratch setup so your own stays untouched:
 
 1. Make a scratch home, such as `/private/tmp/tkh/home`. Use a real path, not a symlink (on macOS `/tmp` is one), and keep it short: Herdr's socket path must stay under 104 bytes.
 2. Put Herdr's folder inside it (`/private/tmp/tkh/home/.config/herdr-app`), copy `mods/tmux-keys` into its `mods` folder, and add a `shared.json` of `{"frame.welcomed": "skipped"}` so the first-run welcome stays closed. A `.zshrc` with `PROMPT='%1~ %# '` keeps your computer's name out of the prompt.
-3. Set `HOME`, `HERDR_APP_HOME`, `XDG_STATE_HOME` and `HC_SESSION` for the scratch setup in every command below, so Herdr also gets its own herdr-core. Start the window with `herdr-app`.
+3. Set `HOME`, `HERDR_APP_HOME`, `XDG_STATE_HOME` and `HC_SESSION` for the scratch setup in every command below, so Herdr also gets its own herdr-core. In a terminal inside Herdr, also unset `HC_SCOPE`, `HC_TERMINAL_ID` and `HC_TERMINAL_SOCKET`: they point at your own herdr-core. Start the window with `herdr-app`.
 4. Make a space and split it (`herdr-app do space.new`, `herdr-app do pane.split:right`), hide the sidebar (`herdr-app do layout.toggle:sidebar`), open prefix mode (`herdr-app do mod.open '{"name":"tmux-keys"}'`) and save the window with `herdr-app shot`. Look at the picture before you commit it.
 5. Quit with `herdr-app do app.quit`. That leaves the scratch herdr-core running: stop it with `hc server stop`, with the same variables set (check `hc server status` first: without them, it would stop your own core). Then delete the scratch home.
 
