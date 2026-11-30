@@ -6,7 +6,7 @@
 **Your prefix, then a tmux key: Herdr does what tmux would.** tmux keys brings tmux's way of working to the [Herdr](https://herdr.dev) desktop app. Press the prefix, and a quiet `[prefix]` hint shows at the bottom of the window. Then `%` splits, the arrows move between panes, `z` zooms, `c` opens a tab and `1` goes to the first one, with no new shortcuts to learn.
 
 <p align="center">
-  <img src="preview.png" width="720" alt="Herdr with two terminal panes side by side in an acme-web space, and a small [prefix] hint at the bottom, waiting for a tmux key.">
+  <img src="demo.gif" width="720" alt="An animation of tmux keys in Herdr, with the keys pressed shown under the window. In an acme-web folder, Ctrl+B then % splits the pane to the right, and Ctrl+B then &quot; splits the right pane down, giving three panes. Ctrl+B then the left arrow moves to the left pane, where ls lists the files. Ctrl+B then z zooms that pane and unzooms it. Ctrl+B then x on another pane asks &quot;close this pane? (y/n)&quot;, and y closes it. Ctrl+B then c opens a new tab, and Ctrl+B then 1 goes back to the first tab.">
 </p>
 
 ## Why tmux keys
