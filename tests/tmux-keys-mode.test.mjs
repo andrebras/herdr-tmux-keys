@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { confirms, defaultAction, press, REPEAT_MS } from "../mods/tmux-keys/mode.js";
+import { confirms, defaultAction, press, REPEAT_MS, unsupportedNotice } from "../mods/tmux-keys/mode.js";
+import { eventKey } from "../mods/tmux-keys/keys.js";
 import { cellSize, plan, rememberTab } from "../mods/tmux-keys/steps.js";
 
 const act = (name, ...args) => ({ name, args });
@@ -129,4 +130,33 @@ test("only y answers yes; any other key, or a keys.json action, cancels", () => 
   assert.deepEqual(press("confirm", act("kill-pane")), { action: null, repeat: false, pass: false });
   assert.deepEqual(press("confirm", act("last-window")), { action: null, repeat: false, pass: false });
   assert.deepEqual(press("confirm", null), { action: null, repeat: false, pass: false });
+});
+
+test("a tmux key Herdr can't do says why", () => {
+  assert.equal(unsupportedNotice("Space"), "tmux's Space key: Herdr has no preset layouts yet.");
+  assert.equal(unsupportedNotice("t"), "tmux's t key: Herdr has no clock mode.");
+  assert.equal(unsupportedNotice("a"), null);
+  assert.equal(unsupportedNotice("%"), null);
+  assert.equal(unsupportedNotice("toString"), null);
+  assert.equal(unsupportedNotice(null), null);
+});
+
+test("a key press reaches the reason under tmux's name for the key", () => {
+  const NO = { shift: false, control: false, alt: false, platform: false };
+  const key = (k, mods = {}, key_char) => eventKey({ key: k, key_char, modifiers: { ...NO, ...mods } });
+  assert.match(unsupportedNotice(key("space", {}, " ")), /preset layouts/);
+  assert.match(unsupportedNotice(key("1", { alt: true })), /preset layouts/);
+  assert.match(unsupportedNotice(key("delete")), /no other clients/);
+});
+
+test("after the prefix, a key Herdr can't do shows its reason and closes the mode", () => {
+  const notice = "tmux's Space key: Herdr has no preset layouts yet.";
+  assert.deepEqual(press("prefix", null, notice), { action: null, repeat: false, pass: false, notice });
+  assert.deepEqual(press("prefix", null, null), { action: null, repeat: false, pass: false });
+});
+
+test("during a repeat or a y/n question, a key Herdr can't do shows nothing", () => {
+  const notice = "tmux's Space key: Herdr has no preset layouts yet.";
+  assert.deepEqual(press("repeat", null, notice), { action: null, repeat: false, pass: true });
+  assert.deepEqual(press("confirm", null, notice), { action: null, repeat: false, pass: false });
 });
