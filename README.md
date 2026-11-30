@@ -152,6 +152,7 @@ Each prefix then always goes to one place, whatever runs in the focused pane. tm
 ## More
 
 - [CHANGELOG.md](CHANGELOG.md): what changed in each version.
+- [RECIPE.md](RECIPE.md): how the mod is built, and why.
 - [CONTRIBUTING.md](CONTRIBUTING.md): set up, run the checks, send a change.
 - [SECURITY.md](SECURITY.md): report a vulnerability privately.
 - [Apache License 2.0](LICENSE).
