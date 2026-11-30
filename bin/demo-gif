@@ -1,0 +1,167 @@
+#!/bin/sh
+# Records demo.gif, the animation at the top of the README. Run it again when a change alters
+# what the demo shows:
+#
+#   bin/demo-gif [out.gif]      (default: demo.gif at the repo root)
+#
+# Needs the Herdr app (herdr-app and hc) and ImageMagick (magick). It never touches your own
+# Herdr: it runs a scratch Herdr, with its own herdr-core, under /private/tmp/tkh, installs the
+# mod from this checkout there, binds Ctrl+B as the prefix, and drives the window only through
+# `herdr-app do` commands. Nothing types on your screen. A made-up acme-web folder keeps real
+# names and paths out of the frames.
+#
+# No real key is pressed, so each frame gets a caption with the keys a person would press.
+# The one step `herdr-app do` can't do is pressing y in the close question, since only a real
+# key reaches the popup; the script closes the popup and the pane itself, which is what y does.
+#
+# At the end it quits the scratch Herdr, stops its herdr-core (after checking that its socket
+# is under /private/tmp/tkh), and deletes /private/tmp/tkh. Look at the GIF before you commit
+# it.
+set -eu
+
+repo=$(cd "$(dirname "$0")/.." && pwd)
+out=${1:-$repo/demo.gif}
+case $out in /*) ;; *) out=$PWD/$out ;; esac
+scratch=/private/tmp/tkh
+
+for tool in herdr-app hc magick; do
+  command -v "$tool" >/dev/null 2>&1 || { echo "$tool not found." >&2; exit 1; }
+done
+if [ -e "$scratch" ]; then
+  echo "$scratch already exists: delete it, or stop the scratch Herdr that uses it." >&2
+  exit 1
+fi
+
+frames=$(mktemp -d)
+home=$scratch/home
+app=$home/.config/herdr-app
+
+# From here on every command talks to the scratch Herdr. The HC_* variables a Herdr terminal
+# sets point at your own herdr-core, so they go.
+unset HC_SCOPE HC_TERMINAL_ID HC_TERMINAL_SOCKET
+export HOME="$home" HERDR_APP_HOME="$app" XDG_STATE_HOME="$scratch/state" HC_SESSION=tkh
+socket=$XDG_STATE_HOME/herdr-core/tkh/tkh.sock
+
+cleanup() {
+  herdr-app "do" app.quit >/dev/null 2>&1 || true
+  sleep 1
+  # Stop the core only when it is the scratch one, listening on the scratch socket.
+  pid=$(hc server status 2>/dev/null | sed -n 's/.*"pid":\([0-9]*\),"uptime_ms".*/\1/p')
+  if [ -n "$pid" ] && lsof -a -U -p "$pid" 2>/dev/null | grep -q "$socket"; then
+    hc server stop >/dev/null
+  fi
+  pkill -f "$scratch/" 2>/dev/null || true
+  rm -rf "$scratch" "$frames"
+}
+trap cleanup EXIT
+trap 'exit 1' INT TERM
+
+# The scratch setup: the mod, a Ctrl+B prefix, no welcome or update notes, a 960×600 window
+# and a short prompt.
+mkdir -p "$app/mods" "$XDG_STATE_HOME" "$home/acme-web/src" "$home/acme-web/public"
+cp -R "$repo/mods/tmux-keys" "$app/mods/tmux-keys"
+printf '{"frame.welcomed": "skipped"}\n' >"$app/shared.json"
+printf '{"last_run": "%s", "presented": []}\n' "$(herdr-app --version | awk '{print $2}')" >"$app/update-notes.json"
+printf '{"state": "windowed", "bounds": [120.0, 120.0, 960.0, 600.0]}\n' >"$app/window.json"
+printf '{"global": {"ctrl-b": "mod.open:tmux-keys"}}\n' >"$app/keys.json"
+printf "PROMPT='%%1~ %%# '\n" >"$home/.zshrc"
+touch "$home/acme-web/README.md" "$home/acme-web/package.json" "$home/acme-web/vite.config.ts" \
+  "$home/acme-web/src/main.ts" "$home/acme-web/public/index.html"
+
+herdr-app >/dev/null 2>&1 &
+i=0
+until [ -S "$app/herdr-app.sock" ]; do
+  i=$((i + 1))
+  [ "$i" -lt 30 ] || { echo "The scratch Herdr didn't start." >&2; exit 1; }
+  sleep 1
+done
+
+run() { herdr-app "do" "$@" >/dev/null; }
+focused_pane() { herdr-app status | sed -n 's/.*"focused_pane": "\(.*\)".*/\1/p'; }
+
+run space.new '{"name": "acme-web", "folder": "'"$home"'/acme-web"}'
+run layout.toggle '{"id": "sidebar"}'
+run app.zoom_in
+run app.zoom_in
+sleep 2
+
+# The caption under each frame: keycaps for the keys pressed, then what they do.
+ui=/System/Library/Fonts/Helvetica.ttc
+mono=/System/Library/Fonts/Menlo.ttc
+keycap() {
+  magick -background '#2b3038' -fill '#f2f2f2' -font "$mono" -pointsize 17 label:"$1" \
+    -bordercolor '#2b3038' -border 9x5 -bordercolor '#5a616c' -border 1 \
+    -bordercolor '#0d0f12' -border 4x0 "$2"
+}
+n=0
+list=""
+# frame <seconds> <what it does> [key...]: saves the window with its caption.
+frame() {
+  seconds=$1 text=$2
+  shift 2
+  sleep 0.6
+  n=$((n + 1))
+  f=$(printf '%s/%02d' "$frames" "$n")
+  herdr-app shot "$f-shot.png" >/dev/null
+  caps=""
+  k=0
+  for key in "$@"; do
+    k=$((k + 1))
+    keycap "$key" "$f-key$k.png"
+    caps="$caps $f-key$k.png"
+  done
+  magick -background '#0d0f12' -fill '#9aa1ab' -font "$ui" -pointsize 18 label:"  $text" "$f-text.png"
+  # shellcheck disable=SC2086 # $caps is a list of paths without spaces
+  magick -background '#0d0f12' $caps "$f-text.png" -gravity center +append \
+    -gravity center -extent 720x52 "$f-caption.png"
+  # +repage drops the shot's old canvas size, which would otherwise crop the caption off.
+  magick "$f-shot.png" -resize 720x "$f-caption.png" -append +repage "$f.png"
+  list="$list -delay $(awk "BEGIN {print int($seconds * 100)}") $f.png"
+}
+prefix() {
+  run mod.open '{"name": "tmux-keys"}'
+  frame 0.5 "prefix" Ctrl+B
+}
+key() { run "tmux-keys.$1"; }
+
+frame 1.2 "tmux keys for Herdr"
+prefix
+key split-window:right
+frame 1.2 "split right" Ctrl+B %
+prefix
+key split-window:down
+frame 1.2 "split down" Ctrl+B '"'
+prefix
+key select-pane:left
+frame 1.0 "go to the pane on the left" Ctrl+B "←"
+run terminal.send_key '{"keys": "l"}'
+run terminal.send_key '{"keys": "s"}'
+frame 0.6 "a command, as usual" l s
+run terminal.send_key '{"keys": "enter"}'
+frame 1.3 "a command, as usual" l s Enter
+prefix
+key zoom-pane
+frame 1.3 "zoom the pane" Ctrl+B z
+run mod.open '{"name": "tmux-keys"}'
+key zoom-pane
+frame 0.9 "and back" Ctrl+B z
+prefix
+key select-pane:right
+frame 0.9 "go to the pane on the right" Ctrl+B "→"
+pane=$(focused_pane)
+prefix
+key kill-pane
+frame 1.8 "close the pane: asks first" Ctrl+B x
+run overlay.close
+run pane.close '{"pane": "'"$pane"'"}'
+frame 1.4 "yes" y
+prefix
+key new-window
+frame 1.1 "new tab" Ctrl+B c
+prefix
+key select-window:1
+frame 1.8 "back to tab 1" Ctrl+B 1
+
+# shellcheck disable=SC2086 # $list is delays and paths without spaces
+magick $list -loop 0 -layers Optimize "$out"
+echo "Saved $out ($(du -k "$out" | cut -f1) KB, $n frames). Look at every frame before you commit it."
