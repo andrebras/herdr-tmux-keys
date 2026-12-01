@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-11-30
+
 ### Added
 
 - Prefix mode: a key bound in Herdr's `keys.json` opens it, a quiet `[prefix]` hint shows at the bottom of the window, and the next key runs its tmux action. Esc cancels.
@@ -14,3 +16,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - tmux keys Herdr can't do yet show a short notice with the reason, such as "tmux's Space key: Herdr has no preset layouts yet."
 - `x` closes the pane and `&` closes the tab, after a y/n question in the hint, as in tmux: `y` closes, any other key cancels. The `tmux-keys.kill-pane` and `tmux-keys.kill-window` actions ask too.
 - Prefix mode closes when something else takes the keyboard, such as another mod's popup, so the `[prefix]` hint never lingers behind it.
+
+[Unreleased]: https://github.com/andrebras/herdr-tmux-keys/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/andrebras/herdr-tmux-keys/releases/tag/v0.1.0
