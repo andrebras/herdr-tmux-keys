@@ -32,14 +32,14 @@ cp -R herdr-tmux-keys/mods/tmux-keys ~/.config/herdr-app/mods/
 herdr-app check ~/.config/herdr-app/mods/tmux-keys
 ```
 
-Then bind your prefix in `~/.config/herdr-app/keys.json`. Add these lines to the sections already there, or add the sections. Don't replace the file: that would drop your other shortcuts. This example uses tmux's Ctrl+B:
+Then bind your prefix in `~/.config/herdr-app/keys.json`. The repo's [`keys.json`](keys.json) has the two lines tmux keys expects; the agent merges it for you. By hand, add these lines to the sections already there, or add the sections. Don't replace the file: that would drop your other shortcuts.
 
 ```json
 "global": { "ctrl-b": "mod.open:tmux-keys" },
-"mod:tmux-keys": { "ctrl-b": "tmux-keys.last-window" }
+"mod:tmux-keys": { "ctrl-b": "tmux-keys.send-prefix" }
 ```
 
-The first line opens prefix mode. The second decides what the prefix pressed twice does; here it goes back to the last tab, as many tmux users set it. To send Ctrl+B to the program in the pane instead, as tmux does, use `"ctrl-b": "tmux-keys.send-prefix"`. With `HERDR_APP_HOME` set, use that folder instead. To update, copy `mods/tmux-keys` again; your keys live in `keys.json`, outside it.
+The first line makes Ctrl+B open prefix mode. The second makes Ctrl+B pressed twice send Ctrl+B to the program in the pane, as tmux does. For another prefix, change the key in both lines. Many tmux users go back to the last tab with the prefix pressed twice instead: use `"tmux-keys.last-window"` in the second line. With `HERDR_APP_HOME` set, use that folder instead. To update, copy `mods/tmux-keys` again; your keys live in `keys.json`, outside it.
 
 ## Keys
 
@@ -57,7 +57,7 @@ After the prefix. "Repeats" means more presses within half a second work without
 | `1`–`9`, `0`                   | Go to that tab; `0` is the tenth                    | Like tmux with `base-index 1`, since Herdr numbers tabs from 1 |
 | `w` `s`                        | Open Herdr's Go to… picker of tabs and spaces       | tmux's sessions are Herdr's spaces                             |
 | `x` `&`                        | Close the pane, close the tab, after a y/n question | Same: `y` closes, any other key cancels                        |
-| Prefix twice                   | Send the prefix to the program in the pane          | Bind your prefix to `tmux-keys.send-prefix`, as in Install     |
+| Prefix twice                   | Send the prefix to the program in the pane          | Set by the second line of `keys.json`, as in Install           |
 | Esc                            | Cancel                                              | Same                                                           |
 | **Not built yet**              | Show a "not yet" notice                             |                                                                |
 | `;` `{` `}` `,` `$` `T`        | Last pane, swap panes, rename tab, space or pane    |                                                                |
@@ -131,7 +131,7 @@ tmux keys takes its prefix everywhere in Herdr, so real tmux running in a pane n
 "mod:tmux-keys": { "ctrl-space": "tmux-keys.last-window" }
 ```
 
-Each prefix then always goes to one place, whatever runs in the focused pane. tmux users do the same when they run tmux inside tmux. With one prefix for both, binding it to `tmux-keys.send-prefix` in the `mod:tmux-keys` section sends it on to tmux when pressed twice, but every tmux key then needs the extra press.
+Each prefix then always goes to one place, whatever runs in the focused pane. tmux users do the same when they run tmux inside tmux. With one prefix for both, the prefix pressed twice sends it on to tmux, but every tmux key then needs the extra press.
 
 <details>
 <summary><strong>How it works</strong></summary>
