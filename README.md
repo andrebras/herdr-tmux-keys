@@ -39,33 +39,33 @@ Then bind your prefix in `~/.config/herdr-app/keys.json`. Add these lines to the
 "mod:tmux-keys": { "ctrl-b": "tmux-keys.last-window" }
 ```
 
-The first line opens prefix mode. The second decides what the prefix pressed twice does; here it goes back to the last tab, as many tmux users set it. Without it, the second press closes prefix mode. With `HERDR_APP_HOME` set, use that folder instead. To update, copy `mods/tmux-keys` again; your keys live in `keys.json`, outside it.
+The first line opens prefix mode. The second decides what the prefix pressed twice does; here it goes back to the last tab, as many tmux users set it. To send Ctrl+B to the program in the pane instead, as tmux does, use `"ctrl-b": "tmux-keys.send-prefix"`. With `HERDR_APP_HOME` set, use that folder instead. To update, copy `mods/tmux-keys` again; your keys live in `keys.json`, outside it.
 
 ## Keys
 
 After the prefix. "Repeats" means more presses within half a second work without the prefix, as tmux's `bind-key -r` keys do.
 
-| Key                            | What it does                                        | Compared with tmux                                                 |
-| ------------------------------ | --------------------------------------------------- | ------------------------------------------------------------------ |
-| `%` `"`                        | Split right, split down                             | Same                                                               |
-| ← ↑ → ↓                        | Go to the pane in that direction (repeats)          | Same                                                               |
-| `o`                            | Go to the next pane                                 | Panes in Herdr's order                                             |
-| Ctrl+arrow, Alt+arrow          | Resize by 1 cell, by 5 cells (repeats)              | Cells are estimated from the font size                             |
-| `z`                            | Zoom the pane in or out                             | Same                                                               |
-| `c` `n` `p`                    | New tab, next tab, previous tab                     | tmux's windows are Herdr's tabs                                    |
-| `l`                            | Go back to the last tab                             | The tab you were in at an earlier prefix press                     |
-| `1`–`9`, `0`                   | Go to that tab; `0` is the tenth                    | Like tmux with `base-index 1`, since Herdr numbers tabs from 1     |
-| `w` `s`                        | Open Herdr's Go to… picker of tabs and spaces       | tmux's sessions are Herdr's spaces                                 |
-| `x` `&`                        | Close the pane, close the tab, after a y/n question | Same: `y` closes, any other key cancels                            |
-| Esc                            | Cancel                                              | Same                                                               |
-| **Not built yet**              | Show a "not yet" notice                             |                                                                    |
-| `;` `{` `}` `,` `$` `T`        | Last pane, swap panes, rename tab, space or pane    |                                                                    |
-| `(` `)` `d` `[` `?`            | Previous and next space, detach, copy mode, help    |                                                                    |
-| Prefix twice (`C-b`)           | Send the prefix to the program in the pane          | Coming after v0.1.0; Herdr's `terminal.send_key` makes it possible |
-| **Not possible in Herdr**      | Show the reason                                     |                                                                    |
-| `Space` `M-1`–`M-5` `E`        | Preset layouts                                      | Herdr has no preset layouts yet                                    |
-| `!` `q`                        | Break a pane out, number the panes                  | Herdr has no command for these yet                                 |
-| `:` `'` `.` `/` `f` and others | tmux's command prompt, paste buffers, menus, clock  | Herdr has nothing like them                                        |
+| Key                            | What it does                                        | Compared with tmux                                             |
+| ------------------------------ | --------------------------------------------------- | -------------------------------------------------------------- |
+| `%` `"`                        | Split right, split down                             | Same                                                           |
+| ← ↑ → ↓                        | Go to the pane in that direction (repeats)          | Same                                                           |
+| `o`                            | Go to the next pane                                 | Panes in Herdr's order                                         |
+| Ctrl+arrow, Alt+arrow          | Resize by 1 cell, by 5 cells (repeats)              | Cells are estimated from the font size                         |
+| `z`                            | Zoom the pane in or out                             | Same                                                           |
+| `c` `n` `p`                    | New tab, next tab, previous tab                     | tmux's windows are Herdr's tabs                                |
+| `l`                            | Go back to the last tab                             | The tab you were in at an earlier prefix press                 |
+| `1`–`9`, `0`                   | Go to that tab; `0` is the tenth                    | Like tmux with `base-index 1`, since Herdr numbers tabs from 1 |
+| `w` `s`                        | Open Herdr's Go to… picker of tabs and spaces       | tmux's sessions are Herdr's spaces                             |
+| `x` `&`                        | Close the pane, close the tab, after a y/n question | Same: `y` closes, any other key cancels                        |
+| Prefix twice                   | Send the prefix to the program in the pane          | Bind your prefix to `tmux-keys.send-prefix`, as in Install     |
+| Esc                            | Cancel                                              | Same                                                           |
+| **Not built yet**              | Show a "not yet" notice                             |                                                                |
+| `;` `{` `}` `,` `$` `T`        | Last pane, swap panes, rename tab, space or pane    |                                                                |
+| `(` `)` `d` `[` `?`            | Previous and next space, detach, copy mode, help    |                                                                |
+| **Not possible in Herdr**      | Show the reason                                     |                                                                |
+| `Space` `M-1`–`M-5` `E`        | Preset layouts                                      | Herdr has no preset layouts yet                                |
+| `!` `q`                        | Break a pane out, number the panes                  | Herdr has no command for these yet                             |
+| `:` `'` `.` `/` `f` and others | tmux's command prompt, paste buffers, menus, clock  | Herdr has nothing like them                                    |
 
 On Linux, Herdr's own Alt+arrow keys run before prefix mode sees them. To resize with prefix then Alt+arrow there, add lines such as `"alt-left": "tmux-keys.resize-pane:left:5"` to the `mod:tmux-keys` section.
 
@@ -92,6 +92,7 @@ Add a key to the `mod:tmux-keys` section of `keys.json`, with a tmux keys action
 | `new-window`, `next-window`, `previous-window`, `last-window`     | New tab, next, previous, last                 |
 | `select-window:3`                                                 | Go to tab 3                                   |
 | `choose-tree:windows`, `choose-tree:sessions`                     | Open Herdr's Go to… picker                    |
+| `send-prefix`                                                     | Send the prefix to the program in the pane    |
 | `none`                                                            | Do nothing                                    |
 
 ### Ready-made key sets
@@ -130,7 +131,7 @@ tmux keys takes its prefix everywhere in Herdr, so real tmux running in a pane n
 "mod:tmux-keys": { "ctrl-space": "tmux-keys.last-window" }
 ```
 
-Each prefix then always goes to one place, whatever runs in the focused pane. tmux users do the same when they run tmux inside tmux.
+Each prefix then always goes to one place, whatever runs in the focused pane. tmux users do the same when they run tmux inside tmux. With one prefix for both, binding it to `tmux-keys.send-prefix` in the `mod:tmux-keys` section sends it on to tmux when pressed twice, but every tmux key then needs the extra press.
 
 <details>
 <summary><strong>How it works</strong></summary>
@@ -144,8 +145,8 @@ Each prefix then always goes to one place, whatever runs in the focused pane. tm
 <details>
 <summary><strong>What it reads and runs</strong></summary>
 
-- **Reads:** Herdr's panes, tabs, spaces and font size, at each key press.
-- **Asks Herdr to:** split, focus, resize and zoom panes, make and select tabs, and open its Go to… picker. It closes a pane or a tab only after you answer `y` to its question.
+- **Reads:** Herdr's panes, tabs, spaces, font size and key bindings (to find your prefix), at each key press.
+- **Asks Herdr to:** split, focus, resize and zoom panes, make and select tabs, open its Go to… picker, and send the prefix to the focused terminal for `send-prefix`. It closes a pane or a tab only after you answer `y` to its question.
 - **Stores:** the last two tabs, in the mod's storage. It runs no programs and makes no network requests.
 
 </details>

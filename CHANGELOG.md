@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- `tmux-keys.send-prefix` sends the prefix to the program in the pane, as tmux's `send-prefix` does, whatever key the prefix is. Bind your prefix to it in the `mod:tmux-keys` section of `keys.json` to send the prefix by pressing it twice. `C-b` after the prefix does it too, as in tmux.
+
 ## [0.1.0] - 2026-11-30
 
 ### Added
