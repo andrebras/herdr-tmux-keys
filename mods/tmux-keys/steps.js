@@ -9,9 +9,11 @@
  * The panes of the focused tab, in Herdr's order, the focused pane and tab, how many tabs its
  * space shows (tab.select counts only tabs that aren't settled), and the last tab (null: none).
  * `cell` is a terminal cell's size in pixels, an estimate from the font size, since Herdr
- * resizes panes in pixels and tmux in cells.
+ * resizes panes in pixels and tmux in cells. `terminal` is the focused terminal (null: none,
+ * such as a mod's pane), and `prefix` the prefix key in keys.json's spelling.
  * @typedef {{ panes: string[], focused: string | null, tab: string | null, tabs: number,
- *   lastTab: string | null, cell: { width: number, height: number } }} Where
+ *   lastTab: string | null, cell: { width: number, height: number }, terminal: string | null,
+ *   prefix: string }} Where
  * The tab that was focused at the last two prefix presses, as tab ids.
  * @typedef {{ current: string | null, previous: string | null }} TabHistory
  * The commands to run, and the question to ask before running them (none: run them now), or a
@@ -68,6 +70,11 @@ export function plan(action, where) {
       // Herdr's own "Go to…" picker lists tabs and spaces (tmux's windows and sessions)
       // together, so w and s both open it.
       return { steps: [["mod.open", { name: "picker" }]] };
+    case "send-prefix":
+      // Always the terminal's id, as for kill-pane: prefix mode's popup has the keyboard.
+      return where.terminal
+        ? { steps: [["terminal.send_key", { keys: where.prefix, terminal: where.terminal }]] }
+        : { steps: [] };
     case "none":
       return { steps: [] };
   }

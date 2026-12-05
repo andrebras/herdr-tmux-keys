@@ -12,6 +12,8 @@ const where = {
   tabs: 10,
   lastTab: "t1",
   cell: { width: 8, height: 16 },
+  terminal: "t7",
+  prefix: "ctrl-a",
 };
 
 test("a key press finds tmux's default action", () => {
@@ -68,6 +70,8 @@ test("next and previous pane wrap around the tab", () => {
       tabs: 1,
       lastTab: null,
       cell: { width: 8, height: 16 },
+      terminal: "t1",
+      prefix: "ctrl-b",
     }),
     {
       steps: [],
@@ -153,6 +157,17 @@ test("after the prefix, a key Herdr can't do shows its reason and closes the mod
   const notice = "tmux's Space key: Herdr has no preset layouts yet.";
   assert.deepEqual(press("prefix", null, notice), { action: null, repeat: false, pass: false, notice });
   assert.deepEqual(press("prefix", null, null), { action: null, repeat: false, pass: false });
+});
+
+test("send-prefix sends the prefix to the focused terminal, by id", () => {
+  assert.deepEqual(plan(act("send-prefix"), where), {
+    steps: [["terminal.send_key", { keys: "ctrl-a", terminal: "t7" }]],
+  });
+  assert.deepEqual(press("prefix", act("send-prefix")), { action: act("send-prefix"), repeat: false, pass: false });
+});
+
+test("with no terminal focused, such as a mod's pane, send-prefix sends nothing", () => {
+  assert.deepEqual(plan(act("send-prefix"), { ...where, terminal: null }), { steps: [] });
 });
 
 test("during a repeat or a y/n question, a key Herdr can't do shows nothing", () => {

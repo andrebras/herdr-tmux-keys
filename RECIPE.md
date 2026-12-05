@@ -14,7 +14,7 @@ All code is in `mods/tmux-keys/`. Only `main.js` talks to Herdr. The other modul
 
 - `mod.json` tells Herdr how to show the mod: as a popup with no frame.
 - `main.js` is the popup: it takes the keyboard, shows the hint and runs Herdr commands.
-- `keys.js` turns a key press into tmux's name for it (`C-b`, `M-Left`, `%`), and back into Herdr's spelling (`ctrl-b`, `alt-left`).
+- `keys.js` turns a key press into tmux's name for it (`C-b`, `M-Left`, `%`), and back into Herdr's spelling (`ctrl-b`, `alt-left`). It also finds the prefix in Herdr's key bindings.
 - `actions.js` lists the actions, named after the tmux commands they copy (`split-window`, `select-pane`), and reads an action's text, such as `resize-pane:left:5`.
 - `defaults.js` is tmux's default prefix table, as actions, plus the keys Herdr can't do, each with the reason.
 - `mode.js` is prefix mode: one key after the prefix, repeat, and the notice for a key Herdr can't do.
@@ -37,7 +37,7 @@ A global binding in `keys.json` (`"ctrl-b": "mod.open:tmux-keys"`) opens the mod
 Keys reach the mod two ways, in this order:
 
 1. Herdr checks the `mod:tmux-keys` section of `keys.json` first. When a key is there, Herdr sends its action text to the mod, which reads it with `nextCommand()`.
-2. Any other key reaches the popup's `on_key_down` handler and is looked up in tmux's default table.
+2. Any other key reaches the popup's `on_key_down` handler. The prefix, if it gets here, sends itself to the pane (see "Sending the prefix"); every other key is looked up in tmux's default table.
 
 So your own keys always win over tmux's defaults. Esc needs no code: it runs Herdr's `overlay.close`, which closes any popup, and that cancels prefix mode.
 
@@ -63,7 +63,17 @@ tmux resizes a pane by cells (one character wide or one line tall); Herdr resize
 
 ## Real tmux inside Herdr
 
-The mod takes its prefix everywhere in Herdr, so real tmux running in a pane never gets the same prefix. The answer is to use a different prefix for tmux keys and for tmux, as tmux users do when they run tmux inside tmux. Passing the prefix through to the program would mean a key does different things depending on what runs in the pane; two prefixes make each key always go to one place. Herdr 0.1.18's `terminal.send_key` does let the mod send a key to the program, so tmux's own prefix-twice key (`send-prefix`) is planned for after v0.1.0, as an extra, not as the answer for real tmux.
+The mod takes its prefix everywhere in Herdr, so real tmux running in a pane never gets the same prefix. The answer is to use a different prefix for tmux keys and for tmux, as tmux users do when they run tmux inside tmux. Passing the prefix through to the program would mean a key does different things depending on what runs in the pane; two prefixes make each key always go to one place. Herdr 0.1.18's `terminal.send_key` does let the mod send a key to the program, so tmux's `send-prefix` sends the prefix on (see the next section). That is an extra for the odd key, not the answer for real tmux.
+
+## Sending the prefix
+
+In tmux, pressing the prefix twice sends the prefix to the program in the pane, so the program can still get that key. tmux keys does the same with Herdr's `terminal.send_key`.
+
+The prefix is whatever key `keys.json` binds to `mod.open:tmux-keys` in its `global` section. The mod reads it at each prefix press from Herdr's `keys()`, which lists every binding, so changing the prefix needs no change in the mod. When no such binding is listed, it sends Ctrl+B, tmux's default prefix. With more than one prefix bound, it sends the first one.
+
+The prefix pressed twice is bound in `keys.json`, not in the code. tmux binds `C-b` to `send-prefix` only because `C-b` is its own default prefix; with another prefix, that key means nothing, so tmux keys leaves it out of its default table. Instead, the repo ships a `keys.json`, which Herdr's install steps merge into the person's own: `"ctrl-b": "mod.open:tmux-keys"` in `global` opens prefix mode, and `"ctrl-b": "tmux-keys.send-prefix"` in `mod:tmux-keys` sends it on. Herdr runs the `mod:tmux-keys` section first, while prefix mode has the keyboard, so the second press always reaches the mod; without that line, Herdr's `global` binding takes the second press and closes prefix mode. Changing the prefix means changing the key in both lines, and anyone can bind the prefix pressed twice to something else, such as `tmux-keys.last-window`.
+
+The key goes to the focused terminal by its id, never to Herdr's default target: while prefix mode is open, the popup has the keyboard (the same reason closing passes an id). A pane with no terminal, such as a mod's pane, gets nothing. A prefix with Cmd can't reach a program, since terminals have no Cmd key: Herdr accepts it and sends nothing.
 
 ## Closing panes and tabs
 

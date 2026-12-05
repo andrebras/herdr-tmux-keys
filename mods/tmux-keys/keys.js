@@ -155,3 +155,13 @@ export function eventKey(event) {
   const char = typed && typed.length === 1 ? typed : key.length === 1 ? (m.shift ? key.toUpperCase() : key) : null;
   return char === " " ? "Space" : char;
 }
+
+/**
+ * The prefix keys: the keys bound in keys.json's `global` section to open tmux keys, in
+ * keys.json's spelling, as Herdr's keys() lists them.
+ * @param {{ section: string, keys: string, action: string }[]} bindings
+ * @returns {string[]}
+ */
+export function prefixKeys(bindings) {
+  return bindings.filter((b) => b.section === "global" && b.action.trim() === "mod.open:tmux-keys").map((b) => b.keys);
+}

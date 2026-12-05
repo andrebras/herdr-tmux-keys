@@ -1,0 +1,4 @@
+{
+  "global": { "ctrl-b": "mod.open:tmux-keys" },
+  "mod:tmux-keys": { "ctrl-b": "tmux-keys.send-prefix" }
+}

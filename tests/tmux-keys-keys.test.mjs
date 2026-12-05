@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { canonicalKey, eventKey, herdrKeys } from "../mods/tmux-keys/keys.js";
+import { canonicalKey, eventKey, herdrKeys, prefixKeys } from "../mods/tmux-keys/keys.js";
 
 const NO = { shift: false, control: false, alt: false, platform: false };
 const press = (key, mods = {}, key_char) => eventKey({ key, key_char, modifiers: { ...NO, ...mods } });
@@ -56,4 +56,15 @@ test("names a key press as tmux would", () => {
   assert.equal(press("5", { alt: true, shift: true }, "%"), "M-%");
   assert.equal(press("a", { alt: true, shift: true }), "M-A");
   assert.equal(press("s", { platform: true }), null);
+});
+
+test("the prefix is what keys.json's global section binds to open tmux keys", () => {
+  const bindings = [
+    { section: "global", keys: "ctrl-a", action: "mod.open:tmux-keys" },
+    { section: "global", keys: "ctrl-p", action: "mod.open:picker" },
+    { section: "mod:tmux-keys", keys: "ctrl-a", action: "tmux-keys.last-window" },
+    { section: "terminal", keys: "ctrl-b", action: "mod.open:tmux-keys" },
+  ];
+  assert.deepEqual(prefixKeys(bindings), ["ctrl-a"]);
+  assert.deepEqual(prefixKeys([]), []);
 });

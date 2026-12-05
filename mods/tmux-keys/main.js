@@ -3,7 +3,8 @@
 // shows a quiet "[prefix]" hint centred above the status bar, runs the next key's action and
 // closes; Esc closes it, as Herdr closes any popup. Closing a pane or a tab first asks a y/n
 // question in the hint. Keys in keys.json's `mod:tmux-keys` section reach it as
-// `tmux-keys.<action>` through nextCommand(), ahead of tmux's defaults. When something else
+// `tmux-keys.<action>` through nextCommand(), ahead of tmux's defaults; the keys.json that comes with tmux keys binds the prefix pressed
+// again to send-prefix, which sends the prefix to the focused terminal. When something else
 // takes the keyboard, such as another mod's popup, prefix mode closes.
 // The logic lives in mode.js, steps.js and actions.js; this file only talks to Herdr.
 
@@ -13,6 +14,7 @@ import {
   checking,
   closeOverlay,
   focused,
+  keys,
   nextCommand,
   notify,
   panes,
@@ -23,7 +25,7 @@ import {
   theme,
 } from "herdr";
 import { parseAction } from "./actions.js";
-import { eventKey } from "./keys.js";
+import { eventKey, prefixKeys } from "./keys.js";
 import { confirms, defaultAction, press, REPEAT_MS, unsupportedNotice } from "./mode.js";
 import { cellSize, plan, rememberTab } from "./steps.js";
 
@@ -35,6 +37,9 @@ import { cellSize, plan, rememberTab } from "./steps.js";
  */
 
 const TABS_KEY = "tmux-keys.tabs";
+
+/** The prefix send-prefix sends when keys.json binds none Herdr lists: tmux's own. */
+const DEFAULT_PREFIX = "ctrl-b";
 
 /** How often prefix mode checks that it still has the keyboard, in milliseconds. */
 const FOCUS_CHECK_MS = 100;
@@ -76,12 +81,16 @@ export default class TmuxKeys extends View {
   pending = [];
   /** Whether the popup has had the keyboard yet, so a check before it renders can't close it. */
   hadFocus = false;
+  /** The prefix keys bound in keys.json, in its spelling: send-prefix sends the first. */
+  /** @type {string[]} */
+  prefixes = [];
 
   init(/** @type {unknown} */ _props, /** @type {import("gpui-kit").Context} */ cx) {
     this.handle = cx.focus_handle();
     this.handle.focus();
     this.tabs = rememberTab(readTabs(), focused()?.tab ?? null);
     writeTabs(this.tabs);
+    this.prefixes = prefixKeys(keys());
     if (checking()) return; // `herdr-app check` runs init; the command loop would never end
     // gpui-kit has no event for a plain element losing the keyboard, so check it while open:
     // when another popup takes it, the hint would otherwise stay behind that popup.
@@ -170,6 +179,8 @@ export default class TmuxKeys extends View {
           ?.tabs.filter((t) => !t.settled).length ?? 0,
       lastTab: spaces().some((s) => s.tabs.some((t) => t.id === this.tabs.previous)) ? this.tabs.previous : null,
       cell: cellSize(Number(settings().font_size) || 14),
+      terminal: where?.terminal ?? null,
+      prefix: this.prefixes[0] ?? DEFAULT_PREFIX,
     };
   }
 

@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- The prefix pressed twice sends the prefix to the program in the pane, as tmux's `send-prefix` does, whatever key the prefix is. The repo's new `keys.json` binds it, next to the prefix itself, and the install steps merge it into yours. As a keys.json action it is `tmux-keys.send-prefix`.
+
 ## [0.1.0] - 2026-11-30
 
 ### Added
