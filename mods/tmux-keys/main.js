@@ -2,9 +2,9 @@
 // the prefix is pressed (`"ctrl-b": "mod.open:tmux-keys"`). The popup takes the keyboard,
 // shows a quiet "[prefix]" hint centred above the status bar, runs the next key's action and
 // closes; Esc closes it, as Herdr closes any popup. Closing a pane or a tab first asks a y/n
-// question in the hint. The prefix pressed again sends it to the focused terminal, as tmux's
-// send-prefix does. Keys in keys.json's `mod:tmux-keys` section reach it as
-// `tmux-keys.<action>` through nextCommand(), ahead of tmux's defaults. When something else
+// question in the hint. Keys in keys.json's `mod:tmux-keys` section reach it as
+// `tmux-keys.<action>` through nextCommand(), ahead of tmux's defaults; the keys.json that comes with tmux keys binds the prefix pressed
+// again to send-prefix, which sends the prefix to the focused terminal. When something else
 // takes the keyboard, such as another mod's popup, prefix mode closes.
 // The logic lives in mode.js, steps.js and actions.js; this file only talks to Herdr.
 
@@ -81,7 +81,7 @@ export default class TmuxKeys extends View {
   pending = [];
   /** Whether the popup has had the keyboard yet, so a check before it renders can't close it. */
   hadFocus = false;
-  /** The prefix keys bound in keys.json, in its spelling. */
+  /** The prefix keys bound in keys.json, in its spelling: send-prefix sends the first. */
   /** @type {string[]} */
   prefixes = [];
 
@@ -208,7 +208,7 @@ export default class TmuxKeys extends View {
         cx.stop_propagation();
         const key = eventKey(e);
         if (this.phase === "confirm") this.answer(key);
-        else this.press(defaultAction(key, this.prefixes), cx, unsupportedNotice(key));
+        else this.press(defaultAction(key), cx, unsupportedNotice(key));
       })
       .on_mouse_down("left", () => this.close())
       .child(

@@ -156,30 +156,6 @@ export function eventKey(event) {
   return char === " " ? "Space" : char;
 }
 
-/** keys.json's modifier words, as tmux's modifiers. Cmd has no tmux name. */
-/** @type {Record<string, string>} */
-const MODIFIERS = { ctrl: "C-", alt: "M-", shift: "S-" };
-
-/**
- * A key in keys.json's spelling as its canonical tmux key, the reverse of herdrKeys:
- * `ctrl-space` is `C-Space`, `alt-left` is `M-Left`, `shift-a` is `A`. Null for a key tmux
- * has no name for, such as one with Cmd or a sequence of keys (`ctrl-b c`), since no key
- * press eventKey names can match it.
- * @param {string} keys a key in keys.json's spelling
- * @returns {string | null}
- */
-export function tmuxKey(keys) {
-  if (/\s/.test(keys.trim())) return null;
-  // The last part is the key; "ctrl--" is Ctrl with the minus key.
-  const m = /^((?:[a-z]+-)*)(.+)$/.exec(keys.trim().toLowerCase());
-  if (!m) return null;
-  const mods = m[1].split("-").filter(Boolean);
-  if (mods.some((mod) => !Object.hasOwn(MODIFIERS, mod))) return null;
-  const name = FROM_HERDR[m[2]] ?? (m[2].length === 1 || /^f([1-9]|1[0-2])$/.test(m[2]) ? m[2] : null);
-  if (name === null) return null;
-  return canonicalKey(`${mods.map((mod) => MODIFIERS[mod]).join("")}${name}`);
-}
-
 /**
  * The prefix keys: the keys bound in keys.json's `global` section to open tmux keys, in
  * keys.json's spelling, as Herdr's keys() lists them.

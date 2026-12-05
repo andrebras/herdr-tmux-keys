@@ -36,10 +36,10 @@ test("every default key is a canonical tmux key with a valid action", () => {
   for (const key of Object.keys(UNSUPPORTED_KEYS)) assert.equal(canonicalKey(key), key, key);
 });
 
-test("no key is both done and unsupported, and every action has a key or is none", () => {
+test("no key is both done and unsupported, and every action has a key, is none or is bound in keys.json", () => {
   for (const key of Object.keys(UNSUPPORTED_KEYS)) assert.ok(!(key in DEFAULT_KEYS), key);
   const used = new Set(Object.values(DEFAULT_KEYS).map((t) => t.split(":")[0]));
-  for (const name of Object.keys(ACTIONS)) assert.ok(used.has(name) || name === "none", name);
+  for (const name of Object.keys(ACTIONS)) assert.ok(used.has(name) || name === "none" || name === "send-prefix", name);
 });
 
 test("numbers go to Herdr's tabs: 1 is the first, 0 the tenth", () => {
@@ -51,7 +51,8 @@ test("numbers go to Herdr's tabs: 1 is the first, 0 the tenth", () => {
 test("tmux's default keys that matter most do what tmux does", () => {
   assert.equal(DEFAULT_KEYS["%"], "split-window:right");
   assert.equal(DEFAULT_KEYS['"'], "split-window:down");
-  assert.equal(DEFAULT_KEYS["C-b"], "send-prefix");
+  // The prefix can be any key, so keys.json binds sending it, not this table.
+  assert.equal(DEFAULT_KEYS["C-b"], undefined);
   assert.equal(DEFAULT_KEYS.x, "kill-pane");
   assert.equal(DEFAULT_KEYS["M-Left"], "resize-pane:left:5");
 });

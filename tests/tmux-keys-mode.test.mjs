@@ -159,23 +159,6 @@ test("after the prefix, a key Herdr can't do shows its reason and closes the mod
   assert.deepEqual(press("prefix", null, null), { action: null, repeat: false, pass: false });
 });
 
-test("the prefix pressed again sends the prefix, whatever key it is", () => {
-  assert.deepEqual(defaultAction("C-a", ["ctrl-a"]), act("send-prefix"));
-  assert.deepEqual(defaultAction("C-Space", ["ctrl-a", "ctrl-space"]), act("send-prefix"));
-  // tmux's own prefix key still sends the prefix, as tmux's C-b binding does.
-  assert.deepEqual(defaultAction("C-b", ["ctrl-a"]), act("send-prefix"));
-  assert.deepEqual(defaultAction("C-b"), act("send-prefix"));
-  assert.equal(defaultAction("C-a"), null);
-  assert.equal(defaultAction(null, ["ctrl-a"]), null);
-});
-
-test("a prefix that is also a tmux key sends the prefix instead", () => {
-  // C-o rotates panes in tmux, which Herdr can't do; as the prefix it sends itself.
-  assert.deepEqual(defaultAction("C-o", ["ctrl-o"]), act("send-prefix"));
-  assert.deepEqual(defaultAction("c", ["c"]), act("send-prefix"));
-  assert.deepEqual(defaultAction("c", ["ctrl-a"]), act("new-window"));
-});
-
 test("send-prefix sends the prefix to the focused terminal, by id", () => {
   assert.deepEqual(plan(act("send-prefix"), where), {
     steps: [["terminal.send_key", { keys: "ctrl-a", terminal: "t7" }]],
