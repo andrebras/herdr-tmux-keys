@@ -12,6 +12,8 @@ const where = {
   tabs: 10,
   lastTab: "t1",
   cell: { width: 8, height: 16 },
+  terminal: "t7",
+  prefix: "ctrl-a",
 };
 
 test("a key press finds tmux's default action", () => {
@@ -68,6 +70,8 @@ test("next and previous pane wrap around the tab", () => {
       tabs: 1,
       lastTab: null,
       cell: { width: 8, height: 16 },
+      terminal: "t1",
+      prefix: "ctrl-b",
     }),
     {
       steps: [],
@@ -153,6 +157,34 @@ test("after the prefix, a key Herdr can't do shows its reason and closes the mod
   const notice = "tmux's Space key: Herdr has no preset layouts yet.";
   assert.deepEqual(press("prefix", null, notice), { action: null, repeat: false, pass: false, notice });
   assert.deepEqual(press("prefix", null, null), { action: null, repeat: false, pass: false });
+});
+
+test("the prefix pressed again sends the prefix, whatever key it is", () => {
+  assert.deepEqual(defaultAction("C-a", ["ctrl-a"]), act("send-prefix"));
+  assert.deepEqual(defaultAction("C-Space", ["ctrl-a", "ctrl-space"]), act("send-prefix"));
+  // tmux's own prefix key still sends the prefix, as tmux's C-b binding does.
+  assert.deepEqual(defaultAction("C-b", ["ctrl-a"]), act("send-prefix"));
+  assert.deepEqual(defaultAction("C-b"), act("send-prefix"));
+  assert.equal(defaultAction("C-a"), null);
+  assert.equal(defaultAction(null, ["ctrl-a"]), null);
+});
+
+test("a prefix that is also a tmux key sends the prefix instead", () => {
+  // C-o rotates panes in tmux, which Herdr can't do; as the prefix it sends itself.
+  assert.deepEqual(defaultAction("C-o", ["ctrl-o"]), act("send-prefix"));
+  assert.deepEqual(defaultAction("c", ["c"]), act("send-prefix"));
+  assert.deepEqual(defaultAction("c", ["ctrl-a"]), act("new-window"));
+});
+
+test("send-prefix sends the prefix to the focused terminal, by id", () => {
+  assert.deepEqual(plan(act("send-prefix"), where), {
+    steps: [["terminal.send_key", { keys: "ctrl-a", terminal: "t7" }]],
+  });
+  assert.deepEqual(press("prefix", act("send-prefix")), { action: act("send-prefix"), repeat: false, pass: false });
+});
+
+test("with no terminal focused, such as a mod's pane, send-prefix sends nothing", () => {
+  assert.deepEqual(plan(act("send-prefix"), { ...where, terminal: null }), { steps: [] });
 });
 
 test("during a repeat or a y/n question, a key Herdr can't do shows nothing", () => {

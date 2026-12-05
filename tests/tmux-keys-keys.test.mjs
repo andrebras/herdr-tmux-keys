@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { canonicalKey, eventKey, herdrKeys } from "../mods/tmux-keys/keys.js";
+import { canonicalKey, eventKey, herdrKeys, prefixKeys, tmuxKey } from "../mods/tmux-keys/keys.js";
 
 const NO = { shift: false, control: false, alt: false, platform: false };
 const press = (key, mods = {}, key_char) => eventKey({ key, key_char, modifiers: { ...NO, ...mods } });
@@ -56,4 +56,42 @@ test("names a key press as tmux would", () => {
   assert.equal(press("5", { alt: true, shift: true }, "%"), "M-%");
   assert.equal(press("a", { alt: true, shift: true }), "M-A");
   assert.equal(press("s", { platform: true }), null);
+});
+
+test("reads a keys.json key as tmux's name for it", () => {
+  assert.equal(tmuxKey("ctrl-b"), "C-b");
+  assert.equal(tmuxKey("ctrl-B"), "C-b");
+  assert.equal(tmuxKey("ctrl-space"), "C-Space");
+  assert.equal(tmuxKey("alt-left"), "M-Left");
+  assert.equal(tmuxKey("ctrl-alt-pageup"), "C-M-PPage");
+  assert.equal(tmuxKey("shift-a"), "A");
+  assert.equal(tmuxKey("ctrl-shift-tab"), "C-BTab");
+  assert.equal(tmuxKey("ctrl--"), "C--");
+  assert.equal(tmuxKey("f2"), "F2");
+  for (const key of ["C-b", "C-Space", "M-Left", "A", "F2"]) assert.equal(tmuxKey(herdrKeys(key)), key, key);
+});
+
+test("a keys.json key tmux has no name for matches no key press", () => {
+  assert.equal(tmuxKey("cmd-b"), null);
+  assert.equal(tmuxKey("ctrl-b c"), null);
+  assert.equal(tmuxKey("ctrl-"), null);
+  assert.equal(tmuxKey("ctrl-notakey"), null);
+});
+
+test("a key press and its keys.json spelling name the same tmux key", () => {
+  assert.equal(press("b", { control: true }), tmuxKey("ctrl-b"));
+  assert.equal(press("space", { control: true }), tmuxKey("ctrl-space"));
+  assert.equal(press("a", { control: true }), tmuxKey("ctrl-a"));
+  assert.equal(press("tab", { control: true, shift: true }), tmuxKey("ctrl-shift-tab"));
+});
+
+test("the prefix is what keys.json's global section binds to open tmux keys", () => {
+  const bindings = [
+    { section: "global", keys: "ctrl-a", action: "mod.open:tmux-keys" },
+    { section: "global", keys: "ctrl-p", action: "mod.open:picker" },
+    { section: "mod:tmux-keys", keys: "ctrl-a", action: "tmux-keys.last-window" },
+    { section: "terminal", keys: "ctrl-b", action: "mod.open:tmux-keys" },
+  ];
+  assert.deepEqual(prefixKeys(bindings), ["ctrl-a"]);
+  assert.deepEqual(prefixKeys([]), []);
 });

@@ -6,6 +6,7 @@
 
 import { parseAction, repeats } from "./actions.js";
 import { DEFAULT_KEYS, UNSUPPORTED_KEYS } from "./defaults.js";
+import { tmuxKey } from "./keys.js";
 
 /**
  * @typedef {import("./actions.js").Action} Action
@@ -23,11 +24,15 @@ import { DEFAULT_KEYS, UNSUPPORTED_KEYS } from "./defaults.js";
 export const REPEAT_MS = 500;
 
 /**
- * The action tmux's default table gives a key press, or null for a key it doesn't bind.
+ * The action tmux's default table gives a key press, or null for a key it doesn't bind. The
+ * prefix pressed again sends the prefix to the program in the pane (send-prefix), whatever
+ * key it is, ahead of tmux's table: tmux binds only its own prefix, C-b, to send-prefix.
  * @param {string | null} key the canonical tmux key, or null for a press tmux has no name for
+ * @param {string[]} [prefixes] the prefix keys, in keys.json's spelling
  * @returns {Action | null}
  */
-export function defaultAction(key) {
+export function defaultAction(key, prefixes = []) {
+  if (key !== null && prefixes.some((prefix) => tmuxKey(prefix) === key)) return { name: "send-prefix", args: [] };
   const text = key !== null && Object.hasOwn(DEFAULT_KEYS, key) ? DEFAULT_KEYS[key] : null;
   const action = text === null ? null : parseAction(text);
   return action && "name" in action ? action : null;
