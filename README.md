@@ -124,14 +124,14 @@ pain-control's `\` and `_` (full-width splits) and `<` and `>` (move a window) h
 
 ## Real tmux inside Herdr
 
-tmux keys takes its prefix everywhere in Herdr, so real tmux running in a pane never gets it. If you run tmux inside Herdr, for example with the [herdr-tmux](https://github.com/andrebras/herdr-tmux) mod, give tmux keys a different prefix from your tmux one. For example, keep Ctrl+B for tmux and use Ctrl+Space for tmux keys:
+tmux keys takes its prefix everywhere in Herdr, so real tmux running in a pane, such as tmux on a server over ssh or with the [herdr-tmux](https://github.com/andrebras/herdr-tmux) mod, only gets it when you press the prefix twice. If you use tmux in a pane often, give tmux keys a different prefix from your tmux one. For example, keep Ctrl+B for tmux and use Ctrl+Space for tmux keys:
 
 ```json
 "global": { "ctrl-space": "mod.open:tmux-keys" },
-"mod:tmux-keys": { "ctrl-space": "tmux-keys.last-window" }
+"mod:tmux-keys": { "ctrl-space": "tmux-keys.send-prefix" }
 ```
 
-Each prefix then always goes to one place, whatever runs in the focused pane. tmux users do the same when they run tmux inside tmux. With one prefix for both, the prefix pressed twice sends it on to tmux, but every tmux key then needs the extra press.
+Each prefix then always goes to one place, whatever runs in the focused pane. tmux users do the same when they run tmux inside tmux. With one prefix for both, the prefix pressed twice sends it on to tmux, as tmux does for tmux inside tmux, but every tmux key then needs the extra press.
 
 <details>
 <summary><strong>How it works</strong></summary>
